@@ -1,0 +1,177 @@
+---
+/**
+ * Ein Feld des Formulars: Beschriftung, Eingabe, Hilfesatz.
+ *
+ * Was für ein Feld es ist, sagt `src/lib/formular.ts`; hier steht nur, wie es aussieht.
+ */
+import type { Feld } from '../lib/formular';
+import { statusText } from '../lib/anzeige';
+import { SPARTEN, alleMedien, spartenUebersicht, type MedienStatus } from '../lib/daten';
+import { genrevorschlaege } from '../lib/genres';
+
+interface Props {
+  feld: Feld;
+  wert: string;
+  sichtbar: boolean;
+  gesperrt?: boolean;
+}
+
+const { feld, wert, sichtbar, gesperrt = false } = Astro.props;
+const id = `feld-${feld.name}`;
+const hilfeId = feld.hilfe ? `hilfe-${feld.name}` : undefined;
+
+/** Die Bezeichnungen der Sparten — dieselben, die im Katalog über den Listen stehen. */
+const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e.bezeichnung]));
+
+/**
+ * Der lesbare Text eines Auswahlwertes.
+ *
+ * Nur zwei Felder brauchen ihn: Die Sparte heißt in den Daten `kinder-sachbuecher` und im
+ * Katalog „Kinder-Sachbücher“, der Status heißt `verfuegbar` und ausgeschrieben
+ * „verfügbar“. Medienform und Einband stehen im Schema bereits als deutsche Wörter da.
+ */
+function auswahltext(wahl: string): string {
+  if (feld.name === 'sparte') return spartenNamen.get(wahl) ?? wahl;
+  if (feld.name === 'status') return statusText(wahl as MedienStatus);
+  return wahl;
+}
+
+/**
+ * `zahl` bekommt ein Zahlenfeld, `kommazahl` nicht: Ein Preis wird hierzulande mit Komma
+ * eingetippt, und ein Zahlenfeld lehnt das je nach Browser und Spracheinstellung ab —
+ * die Eingabe wäre dann leer, ohne dass jemand sagt, warum. `inputmode` sorgt trotzdem
+ * für die Zifferntastatur am Handy, und das Komma rechnet `ausFormularwerten` um.
+ */
+const typ = feld.art === 'zahl' ? 'number' : feld.art === 'datum' ? 'date' : 'text';
+---
+
+<div class="feld" data-feld={feld.name} hidden={!sichtbar}>
+  <label for={id}>
+    {feld.beschriftung}
+    {feld.pflicht && <span class="pflicht"> (nötig)</span>}
+  </label>
+
+  {
+    /* Eine Gruppe je Sparte steht fertig da; das Skript zeigt die passende. */
+    feld.name === 'genres' &&
+      SPARTEN.map((sparte) => (
+        <div class="genrewahl" data-sparte={sparte} role="group" aria-label="Genre wählen" hidden>
+          {genrevorschlaege(sparte, alleMedien).map((genre) => (
+            <button type="button" data-genre={genre} aria-pressed="false">
+              {genre}
+            </button>
+          ))}
+        </div>
+      ))
+  }
+
+  {
+    feld.art === 'auswahl' ? (
+      <select id={id} name={feld.name} required={feld.pflicht} aria-describedby={hilfeId}>
+        {/* Die leere Wahl gibt es nur bei freiwilligen Feldern: Sie heißt „keine Angabe“. */}
+        {!feld.pflicht && <option value="">keine Angabe</option>}
+        {feld.auswahl?.map((wahl) => (
+          <option value={wahl} selected={wert === wahl}>
+            {auswahltext(wahl)}
+          </option>
+        ))}
+      </select>
+    ) : feld.art === 'mehrzeilig' ? (
+      <textarea id={id} name={feld.name} rows="3" aria-describedby={hilfeId}>{wert}</textarea>
+    ) : (
+      <input
+        id={id}
+        name={feld.name}
+        value={wert}
+        required={feld.pflicht}
+        pattern={feld.muster}
+        min={feld.min}
+        max={feld.max}
+        type={typ}
+        inputmode={feld.art === 'kommazahl' ? 'decimal' : undefined}
+        step={feld.art === 'zahl' ? '1' : undefined}
+        readonly={gesperrt}
+        placeholder={feld.name === 'genres' ? 'oder selbst eintippen, mehrere mit Komma' : undefined}
+        aria-describedby={hilfeId}
+      />
+    )
+  }
+
+  {feld.hilfe && <p class="hilfe" id={hilfeId}>{feld.hilfe}</p>}
+</div>
+
+<style>
+  .feld {
+    margin-bottom: var(--abstand-4);
+  }
+
+  label {
+    display: block;
+    margin-bottom: var(--abstand-1);
+    font-weight: 700;
+  }
+
+  .pflicht {
+    color: var(--farbe-text-leise);
+    font-weight: 400;
+  }
+
+  input[readonly] {
+    background: var(--farbe-flaeche-leise);
+    color: var(--farbe-text-leise);
+  }
+
+  .hilfe {
+    margin: var(--abstand-1) 0 0;
+    color: var(--farbe-text-leise);
+    font-size: var(--text-klein);
+    line-height: 1.4;
+  }
+
+  .genrewahl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--abstand-2);
+    margin-bottom: var(--abstand-2);
+  }
+
+  .genrewahl button {
+    min-height: 2.75rem;
+    padding: 0.3rem 1rem;
+    border: 2px solid var(--farbe-rand-kraeftig);
+    border-radius: 999px;
+    background: var(--farbe-flaeche);
+    color: var(--farbe-text);
+    font: inherit;
+    font-size: var(--text-klein);
+    cursor: pointer;
+    transition: background-color var(--uebergang);
+  }
+
+  .genrewahl button:hover {
+    border-color: var(--farbe-akzent);
+  }
+
+  .genrewahl button[aria-pressed='true'] {
+    border-color: var(--farbe-akzent);
+    background: var(--farbe-akzent);
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .genrewahl button[aria-pressed='true']::before {
+    content: '✓ ';
+  }
+
+  /* Der Hinweis auf eine schon vergebene Kennung entsteht erst im Browser
+     (`verwaltungsformular.ts`) — daher `:global`. */
+  .feld :global(.kennungshinweis) {
+    margin: var(--abstand-2) 0 0;
+    padding: var(--abstand-3);
+    border-radius: var(--radius);
+    background: var(--farbe-warnung-leise);
+    color: var(--farbe-warnung);
+    font-size: var(--text-klein);
+    line-height: 1.4;
+  }
+</style>

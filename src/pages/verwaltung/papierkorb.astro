@@ -90,12 +90,11 @@ const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e
               <tr>
                 <td>
                   <span class="titel">{medium.titel}</span>
-                  <span class="kennung">{medium.id}</span>
                 </td>
                 <td>{autorAnzeige(medium) ?? <span class="ohne">—</span>}</td>
                 <td>{spartenNamen.get(medium.sparte) ?? medium.sparte}</td>
                 <td class="rechts">
-                  <button type="button" data-wiederherstellen={medium.id}>
+                  <button type="button" class="knopf leise" data-wiederherstellen={medium.id}>
                     Zurückholen
                   </button>
                 </td>
@@ -118,148 +117,15 @@ const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e
 </script>
 
 <style>
-  .brotkrumen {
-    margin-bottom: var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .ueberschrift {
-    margin: 0 0 var(--abstand-4);
-    font-size: var(--text-titel);
-  }
-
   .anleitung {
-    max-width: var(--breite-text);
-    margin-bottom: var(--abstand-5);
-  }
-
-  .anleitung p {
-    margin: 0 0 var(--abstand-2);
-  }
-
-  .klein {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .leer {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .tabellenhuelle {
-    overflow-x: auto;
     margin-bottom: var(--abstand-4);
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-klein);
-  }
-
-  th {
-    padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) 0;
-    border-bottom: 1px solid var(--farbe-rand-kraeftig);
-    text-align: left;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-winzig);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .leer {
     color: var(--farbe-text-leise);
-    white-space: nowrap;
-  }
-
-  td {
-    padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) 0;
-    border-bottom: 1px solid var(--farbe-rand);
-    vertical-align: top;
   }
 
   .titel {
-    display: block;
-    font-size: var(--text-normal);
-  }
-
-  .kennung {
-    display: block;
-    font-family: var(--schrift-zahl);
-    font-size: var(--text-winzig);
-    color: var(--farbe-text-leise);
-  }
-
-  .ohne {
-    color: var(--farbe-text-leise);
-  }
-
-  .rechts {
-    text-align: right;
-  }
-
-  button {
-    padding: var(--abstand-1) var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
-    color: var(--farbe-text-leise);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      color var(--uebergang),
-      border-color var(--uebergang);
-  }
-
-  button:hover {
-    color: var(--farbe-akzent);
-    border-color: var(--farbe-akzent);
-  }
-
-  button[disabled] {
-    opacity: 0.6;
-    cursor: progress;
-  }
-
-  .fehler {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-  }
-
-  .meldung:empty {
-    display: none;
-  }
-
-  .meldung {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche-leise);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-  }
-
-  .meldung :global(p) {
-    margin: 0;
-  }
-
-  .meldung.schlecht {
-    border-color: var(--farbe-akzent);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
+    font-weight: 700;
   }
 </style>

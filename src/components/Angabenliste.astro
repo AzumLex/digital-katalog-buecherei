@@ -1,0 +1,48 @@
+---
+/** Bezeichnung links, Wert rechts — die Angaben auf der Seite eines Titels. */
+interface Props {
+  angaben: ReadonlyArray<{ label: string; wert: string }>;
+}
+
+const { angaben } = Astro.props;
+---
+
+{
+  angaben.length > 0 && (
+    <dl>
+      {angaben.map((angabe) => (
+        <div>
+          <dt>{angabe.label}</dt>
+          <dd>{angabe.wert}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+<style>
+  dl {
+    margin: var(--abstand-3) 0 0;
+  }
+
+  div {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr);
+    gap: var(--abstand-3);
+    padding: 0.4rem 0;
+    border-bottom: 1px solid var(--farbe-rand);
+  }
+
+  div:last-child {
+    border-bottom: 0;
+  }
+
+  dt {
+    color: var(--farbe-text-leise);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+</style>

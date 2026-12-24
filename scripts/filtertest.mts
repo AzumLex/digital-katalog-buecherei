@@ -28,6 +28,7 @@ import {
   type Listeneintrag,
 } from '../src/lib/facetten.ts';
 import { sortiere } from '../src/lib/sortierung.ts';
+import { zeilenfelder } from '../src/lib/zeile.ts';
 
 interface Listendaten {
   version: number;
@@ -251,6 +252,19 @@ for (const s of ['spiele', 'cds', 'sachbuecher']) {
   const d = lade(s);
   ok(d.eintraege.length === 0 && d.facetten.length === 0, `${s}: keine Einträge, keine Filter`);
 }
+
+/* ---------------------------------------------------------------- */
+console.log('\n=== 11. ISBN im Suchfeld der Sparte ===');
+for (const q of ['9783809026761', '978-3-8090-2676-1', '3-8090-2676-X']) {
+  const r = filtere(romane.eintraege, wahl({ text: q }));
+  ok(r.length === 1 && r[0]!.id === 'rom-beer-die-rote-frau-6761', `„${q}" → Die rote Frau`);
+}
+
+/* ---------------------------------------------------------------- */
+console.log('\n=== 12. Status in der Listenzeile ===');
+const probe = { id: 'x', sparte: 'romane', titel: 'X' };
+ok(zeilenfelder({ ...probe, status: 'verfuegbar' }).status === undefined, '„verfügbar" wird nicht erwähnt');
+ok(zeilenfelder({ ...probe, status: 'vermisst' }).status === 'vermisst', '„vermisst" steht in der Zeile');
 
 console.log(fehler ? `\n>>> ${fehler} FEHLSCHLÄGE` : '\n>>> ALLE FILTERPRÜFUNGEN BESTANDEN');
 process.exitCode = fehler ? 1 : 0;

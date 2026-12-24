@@ -20,6 +20,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ausMarcXml } from '../src/lib/dnb.ts';
 import { alsIsbn13, gleicheIsbn, istIsbn, normalisiereIsbn } from '../src/lib/isbn.ts';
 import { kennungsvorschlag, schlageKennungVor, SPARTENKUERZEL } from '../src/lib/kennung.ts';
 
@@ -328,6 +329,34 @@ ok(
   schlageKennungVor(beispiel, alleMedien.map((m) => m.id)) === kennungsvorschlag(beispiel),
   'gegen den echten Bestand bleibt der Vorschlag unverändert',
 );
+
+/* ================================================================== */
+
+console.log('\n=== 7. Antwort der Nationalbibliothek ===');
+
+// Gekürzter Datensatz im Aufbau der DNB, mit ihren beiden Eigenheiten: Steuerzeichen um
+// den Artikel und zerlegte Umlaute („u“ + Trema).
+const feld = (nummer, ...unterfelder) =>
+  `<datafield tag="${nummer}" ind1=" " ind2=" ">` +
+  unterfelder.map(([code, wert]) => `<subfield code="${code}">${wert}</subfield>`).join('') +
+  '</datafield>';
+const marc =
+  '<searchRetrieveResponse><records><record><recordData><record xmlns="http://www.loc.gov/MARC21/slim">' +
+  feld('041', ['a', 'ger']) +
+  feld('100', ['a', 'Beer, Alex'], ['4', 'aut']) +
+  feld('245', ['a', '\u0098Die\u009c rote Frau'], ['b', 'ein Fall fu\u0308r August Emmerich : Kriminalroman'], ['c', 'Alex Beer']) +
+  feld('264', ['a', 'Mu\u0308nchen'], ['b', 'Limes &amp; Co'], ['c', '[2018]']) +
+  feld('300', ['a', '413 Seiten'], ['c', '22 cm']) +
+  feld('700', ['a', 'Muster, Eva'], ['4', 'trl']) +
+  feld('700', ['a', 'Zweit, Otto'], ['4', 'aut']) +
+  '</record></recordData></record></records></searchRetrieveResponse>';
+const gelesen = ausMarcXml(marc);
+ok(gelesen?.titel === 'Die rote Frau', 'Titel ohne Steuerzeichen');
+ok(gelesen?.untertitel === 'Ein Fall für August Emmerich. Kriminalroman', 'Untertitel mit zusammengesetztem Umlaut');
+ok(gelesen?.personen.join('|') === 'Beer, Alex|Zweit, Otto', 'Verfasser ja, Übersetzerin nein');
+ok(gelesen?.ort === 'München' && gelesen?.verlag === 'Limes & Co', 'Ort und Verlag');
+ok(gelesen?.jahr === '[2018]' && gelesen?.seiten === '413', 'Jahr und Seitenzahl');
+ok(ausMarcXml('<searchRetrieveResponse><numberOfRecords>0</numberOfRecords></searchRetrieveResponse>') === null, 'kein Datensatz ergibt null');
 
 /* ================================================================== */
 

@@ -29,6 +29,9 @@
     "typescript": "^5.9.2"
   },
   "dependencies": {
-    "minisearch": "^7.2.0"
+    "@fontsource/andika": "^5.3.1",
+    "@fontsource/bree-serif": "^5.3.1",
+    "minisearch": "^7.2.0",
+    "zxing-wasm": "^3.1.9"
   }
 }

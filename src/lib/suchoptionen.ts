@@ -10,9 +10,10 @@
  */
 import type { AsPlainObject, Options, SearchOptions, SearchResult } from 'minisearch';
 import type MiniSearch from 'minisearch';
+import { alsIsbn13, normalisiereIsbn } from './isbn.ts';
 
 /** Formatstand von `/suchindex.json`. Hochzählen, wenn sich Felder oder Faltung ändern. */
-export const INDEX_VERSION = 1;
+export const INDEX_VERSION = 3;
 
 /** Der gesamte Inhalt von `/suchindex.json`. */
 export interface Suchdaten {
@@ -61,7 +62,16 @@ export const GEWICHTUNG: Record<string, number> = {
   teile: 0.6,
 };
 
-export const SUCH_FELDER = Object.keys(GEWICHTUNG);
+/** Die Felder der gewöhnlichen Textsuche. */
+const TEXT_FELDER = Object.keys(GEWICHTUNG);
+
+/**
+ * Alle Felder im Index.
+ *
+ * `isbn` steht nicht in der Gewichtung, weil es nie zusammen mit den anderen durchsucht
+ * wird: Eine Anfrage ist entweder eine ISBN oder Text (`alsIsbnAnfrage`).
+ */
+export const SUCH_FELDER = [...TEXT_FELDER, 'isbn'];
 
 /**
  * Felder, die im Index mitgespeichert werden, weil die Trefferliste sie anzeigt.
@@ -85,6 +95,8 @@ export const SPEICHER_FELDER = [
   'ort',
   'jahr',
   'seiten',
+  'status',
+  'motiv',
 ] as const;
 
 /* ------------------------------------------------------------------ *
@@ -172,6 +184,32 @@ export function verarbeiteAnfrage(begriff: string): string | null {
 }
 
 /* ------------------------------------------------------------------ *
+ * ISBN
+ * ------------------------------------------------------------------ */
+
+/** Kürzester ISBN-Anfang, der als solcher gilt — „978-3“ allein träfe fast alles. */
+const MIN_ISBN_ANFANG = 7;
+
+/**
+ * Die Ziffern einer ISBN-Anfrage — oder `null`, wenn nach Text gesucht wird.
+ *
+ * Als ISBN gilt eine vollständige mit richtiger Prüfziffer (auch zehnstellig, sie wird
+ * umgerechnet) und alles, was mit 978 oder 979 anfängt und nur aus Ziffern und
+ * Trennzeichen besteht. Letzteres deckt den Tippfehler am Ende ebenso ab wie das Suchen
+ * während des Tippens. „1984“ und „1793 1794“ bleiben Titel.
+ */
+export function alsIsbnAnfrage(text: string): string | null {
+  const ohneVorsatz = text.trim().replace(/^isbn[\s:]*/i, '');
+  if (!/^[\d\s\p{Pd}]+x?$/iu.test(ohneVorsatz)) return null;
+
+  const vollstaendig = alsIsbn13(ohneVorsatz);
+  if (vollstaendig) return vollstaendig;
+
+  const ziffern = normalisiereIsbn(ohneVorsatz);
+  return /^97[89]/.test(ziffern) && ziffern.length >= MIN_ISBN_ANFANG ? ziffern : null;
+}
+
+/* ------------------------------------------------------------------ *
  * MiniSearch-Optionen
  * ------------------------------------------------------------------ */
 
@@ -189,6 +227,7 @@ export const SUCH_OPTIONEN: Options = {
 
 /** Gemeinsame Grundeinstellungen jeder Suchanfrage. */
 const ANFRAGE_BASIS: SearchOptions = {
+  fields: TEXT_FELDER,
   boost: GEWICHTUNG,
   // Mehrere Suchwörter grenzen ein, statt die Trefferliste aufzublähen:
   // „alex beer" soll Alex Beer finden, nicht jedes Buch mit „Alex" ODER „Beer".
@@ -230,8 +269,14 @@ export function suche(index: MiniSearch, anfrage: string): Treffer[] {
   const gesehen = new Set<unknown>();
   const treffer: Treffer[] = [];
 
-  for (const stufe of STUFEN) {
-    for (const ergebnis of index.search(text, { ...ANFRAGE_BASIS, ...stufe.optionen })) {
+  // Bei einer ISBN entfällt die unscharfe Stufe: Eine Ziffer daneben ist ein anderes Buch
+  // und kein Tippfehler, den man wohlwollend übersehen dürfte.
+  const isbn = alsIsbnAnfrage(text);
+  const stufen = isbn ? STUFEN.filter((stufe) => stufe.name !== 'fuzzy') : STUFEN;
+  const basis = isbn ? { ...ANFRAGE_BASIS, fields: ['isbn'] } : ANFRAGE_BASIS;
+
+  for (const stufe of stufen) {
+    for (const ergebnis of index.search(isbn ?? text, { ...basis, ...stufe.optionen })) {
       if (gesehen.has(ergebnis.id)) continue;
       gesehen.add(ergebnis.id);
       treffer.push({ ...ergebnis, stufe: stufe.name });
@@ -252,7 +297,7 @@ export function suche(index: MiniSearch, anfrage: string): Treffer[] {
  */
 export function vorschlag(index: MiniSearch, anfrage: string): string[] {
   const text = anfrage.trim();
-  if (text.length < MIN_ZEICHEN) return [];
+  if (text.length < MIN_ZEICHEN || alsIsbnAnfrage(text)) return [];
 
   for (const fuzzy of [0.4, 0.6]) {
     const treffer = index.autoSuggest(text, { ...ANFRAGE_BASIS, fuzzy, prefix: true });

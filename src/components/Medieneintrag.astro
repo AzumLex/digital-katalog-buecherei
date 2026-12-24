@@ -8,6 +8,7 @@
  * `.katalogliste` in `global.css`), damit die im Browser erzeugten Zeilen genauso
  * aussehen wie die aus dem Build.
  */
+import Umschlag from './Umschlag.astro';
 import { zeilenfelder, type Zeilenquelle } from '../lib/zeile';
 import { titelPfad } from '../lib/pfade';
 
@@ -22,25 +23,28 @@ const felder = zeilenfelder(medium);
 ---
 
 <li class="eintrag" id={anker}>
-  {felder.autor && <p class="autor">{felder.autor}</p>}
+  <Umschlag medium={medium} />
+  <div class="eintrag-text">
+    <h3 class="titel">
+      <a href={titelPfad(medium.id)}>{felder.titel}</a>
+    </h3>
 
-  <h3 class="titel">
-    <a href={titelPfad(medium.id)}>{felder.titel}</a>
-  </h3>
+    {felder.autor && <p class="autor">{felder.autor}</p>}
+    {felder.untertitel && <p class="untertitel">{felder.untertitel}</p>}
+    {felder.reihe && <p class="reihe">{felder.reihe}</p>}
 
-  {felder.untertitel && <p class="untertitel">{felder.untertitel}</p>}
-  {felder.reihe && <p class="reihe">{felder.reihe}</p>}
+    {
+      /* Bei Tonies erkennen Kinder das Medium an der Figur, nicht am Titel —
+         deshalb steht sie hier direkt beim Titel und nicht unten bei den Details. */
+      felder.figur && (
+        <p class="figur">
+          <span class="figur-label">Figur</span>
+          {felder.figur}
+        </p>
+      )
+    }
 
-  {
-    /* Bei Tonies erkennen Kinder das Medium an der Figur, nicht am Titel —
-       deshalb steht sie hier direkt beim Titel und nicht unten bei den Details. */
-    felder.figur && (
-      <p class="figur">
-        <span class="figur-label">Figur</span>
-        {felder.figur}
-      </p>
-    )
-  }
-
-  {felder.zusatz && <p class="zusatz">{felder.zusatz}</p>}
+    {felder.zusatz && <p class="zusatz">{felder.zusatz}</p>}
+    {felder.status && <p class="status"><span class="statusmarke">{felder.status}</span></p>}
+  </div>
 </li>

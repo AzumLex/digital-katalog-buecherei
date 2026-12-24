@@ -12,12 +12,12 @@
 <section class="suche" role="search" aria-labelledby="suche-titel">
   <h2 id="suche-titel" class="nur-vorlesen">Im Bestand suchen</h2>
 
-  <label class="label" for="suchfeld">Im Bestand suchen</label>
+  <label class="nur-vorlesen" for="suchfeld">Titel, Autor oder Reihe</label>
   <input
     id="suchfeld"
-    class="feld"
+    class="suchfeld"
     type="search"
-    placeholder="Titel, Autor, Reihe, Figur …"
+    placeholder="Titel, Autor oder Stichwort"
     autocomplete="off"
     autocorrect="off"
     autocapitalize="off"
@@ -44,48 +44,36 @@
     margin-bottom: var(--abstand-4);
   }
 
-  .label {
-    display: block;
-    margin-bottom: var(--abstand-2);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    color: var(--farbe-text-leise);
-  }
-
-  .feld {
+  .suchfeld {
     width: 100%;
-    padding: 0.75rem var(--abstand-3);
-    background: var(--farbe-flaeche);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    color: var(--farbe-text);
-    font-family: var(--schrift-ui);
-    /* 1rem verhindert, dass iOS beim Antippen in die Seite hineinzoomt. */
-    font-size: var(--text-normal);
-    transition: border-color var(--uebergang);
+    min-height: 4rem;
+    padding: 0.75rem 1.5rem 0.75rem 3.75rem;
+    border: 3px solid var(--farbe-akzent);
+    border-radius: 999px;
+    /* Die Lupe als Bild im Feld — sie sagt ohne Worte, wozu es da ist. */
+    background: var(--farbe-flaeche)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a6f45' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E")
+      1.25rem center / 1.75rem no-repeat;
+    box-shadow: var(--schatten);
+    font-size: var(--text-gross);
   }
 
-  .feld::placeholder {
+  .suchfeld::placeholder {
     color: var(--farbe-text-leise);
+    opacity: 1;
   }
 
-  .feld:hover:not(:disabled) {
-    border-color: var(--farbe-akzent);
-  }
-
-  .feld:disabled {
-    background: var(--farbe-flaeche-leise);
-    color: var(--farbe-text-leise);
+  .suchfeld:disabled {
+    background-color: var(--farbe-flaeche-leise);
     cursor: not-allowed;
   }
 
   .hinweis {
+    max-width: none;
     margin: var(--abstand-2) 0 0;
-    min-height: 1.5em;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+    min-height: 1.6em;
     color: var(--farbe-text-leise);
+    font-size: var(--text-klein);
   }
 </style>
 
@@ -95,164 +83,120 @@
    * umbenannten Klassennamen tragen — deshalb global, mit eindeutigen Präfixen.
    */
   .ergebnis {
-    margin-bottom: var(--abstand-5);
+    max-width: 52rem;
+    margin: 0 auto var(--abstand-5);
+    text-align: left;
   }
 
   .ergebnis-kopf {
     margin: 0 0 var(--abstand-3);
-    padding-bottom: var(--abstand-2);
-    border-bottom: 1px solid var(--farbe-rand);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
-  }
-
-  .ergebnis-anfrage {
-    color: var(--farbe-text);
+    font-size: var(--text-sehr-gross);
   }
 
   .ergebnis .gruppe {
-    margin-bottom: var(--abstand-4);
+    margin-bottom: var(--abstand-5);
   }
 
   .ergebnis .gruppe-kopf {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: var(--abstand-3);
-    margin: 0 0 var(--abstand-1);
-    padding-bottom: var(--abstand-1);
-    border-bottom: 1px solid var(--farbe-rand);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    color: var(--farbe-text);
+    gap: var(--abstand-2);
+    margin: 0 0 var(--abstand-2);
+    font-size: var(--text-gross);
   }
 
   .ergebnis .gruppe-anzahl {
-    font-family: var(--schrift-zahl);
-    font-variant-numeric: tabular-nums;
-    font-weight: 400;
     color: var(--farbe-text-leise);
+    font-family: var(--schrift);
+    font-size: var(--text-klein);
   }
 
   .ergebnis .trefferliste {
+    display: grid;
+    gap: var(--abstand-2);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .ergebnis .treffer {
-    border-bottom: 1px solid var(--farbe-rand);
-  }
-
   .ergebnis .treffer-link {
-    display: block;
-    padding: var(--abstand-3) var(--abstand-2);
-    margin-inline: calc(var(--abstand-2) * -1);
+    display: flex;
+    gap: var(--abstand-3);
+    padding: var(--abstand-3);
+    border: 1px solid var(--farbe-rand);
     border-radius: var(--radius);
+    background: var(--farbe-flaeche);
     color: inherit;
     text-decoration: none;
-    transition: background-color var(--uebergang);
+    transition: border-color var(--uebergang);
   }
 
   .ergebnis .treffer-link:hover,
   .ergebnis .treffer-link:focus-visible {
-    background: var(--farbe-akzent-leise);
+    border-color: var(--farbe-rand-kraeftig);
+    box-shadow: var(--schatten);
   }
 
-  .ergebnis .treffer-autor,
-  .ergebnis .treffer-reihe,
-  .ergebnis .treffer-zusatz {
-    display: block;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
+  .ergebnis .treffer-text {
+    min-width: 0;
   }
 
-  .ergebnis .treffer-titel {
+  .ergebnis .treffer-text > :not(.statusmarke) {
     display: block;
     margin-top: var(--abstand-1);
+    font-size: var(--text-klein);
+    line-height: 1.4;
+    overflow-wrap: break-word;
+  }
+
+  .ergebnis .treffer-text > .treffer-titel {
+    margin-top: 0;
+    font-family: var(--schrift-titel);
     font-size: var(--text-gross);
-    font-weight: 600;
     line-height: var(--zeilenhoehe-eng);
-  }
-
-  .ergebnis .treffer-link:hover .treffer-titel {
-    color: var(--farbe-akzent);
-  }
-
-  .ergebnis .treffer-untertitel {
-    display: block;
-    margin-top: var(--abstand-1);
-    font-style: italic;
-    line-height: var(--zeilenhoehe-eng);
-    color: var(--farbe-text-leise);
   }
 
   .ergebnis .treffer-reihe,
   .ergebnis .treffer-zusatz {
-    margin-top: var(--abstand-1);
-  }
-
-  .ergebnis .treffer-figur {
-    display: block;
-    margin-top: var(--abstand-2);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+    color: var(--farbe-text-leise);
   }
 
   .ergebnis .treffer-figur-label {
-    display: inline-block;
-    margin-right: var(--abstand-2);
-    padding: 0 0.4em;
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-size: var(--text-winzig);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    margin-right: 0.4em;
+    font-weight: 700;
+  }
+
+  .ergebnis .treffer-figur-label::after {
+    content: ':';
   }
 
   .ergebnis mark {
-    padding: 0 0.1em;
-    border-radius: 2px;
+    border-radius: 0.2em;
     background: var(--farbe-hervorhebung);
     color: inherit;
-    font-weight: 600;
-  }
-
-  .ergebnis .mehr,
-  .ergebnis .vorschlag {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-akzent);
-    background: none;
-    border: 0;
-    cursor: pointer;
   }
 
   .ergebnis .mehr {
-    margin-top: var(--abstand-2);
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--farbe-rand);
-    border-radius: var(--radius);
-    transition: border-color var(--uebergang);
+    min-height: 3rem;
+    margin-top: var(--abstand-3);
+    padding: 0.5rem 1.4rem;
+    border: 2px solid var(--farbe-akzent);
+    border-radius: 999px;
+    background: var(--farbe-flaeche);
+    color: var(--farbe-akzent);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
   }
 
   .ergebnis .mehr:hover {
-    border-color: var(--farbe-akzent);
+    background: var(--farbe-akzent-leise);
   }
 
   .ergebnis .keine-treffer {
     padding: var(--abstand-4);
+    border-radius: var(--radius-gross);
     background: var(--farbe-flaeche-leise);
-    border: 1px dashed var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
   }
 
   .ergebnis .meinten-sie {
@@ -262,17 +206,21 @@
 
   .ergebnis .vorschlag {
     padding: 0;
-    font-family: inherit;
-    font-size: inherit;
-    font-weight: 600;
+    border: 0;
+    background: none;
+    color: var(--farbe-akzent);
+    font: inherit;
+    font-weight: 700;
     text-decoration: underline;
-    text-underline-offset: 0.15em;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
   }
 
   .ergebnis .fernleihe {
     margin: var(--abstand-3) 0 0;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
+  }
+
+  .ergebnis .fernleihe:first-child {
+    margin-top: 0;
   }
 </style>

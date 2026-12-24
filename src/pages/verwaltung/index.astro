@@ -3,10 +3,10 @@
  * Die Übersicht der Verwaltung — die Seite nach dem Anmelden.
  *
  * Sie beantwortet die eine Frage, die sich die Bücherei nach dem Speichern wirklich
- * stellt: **Ist meine Änderung schon im Katalog angekommen?** Dafür stehen hier zwei
- * Zahlen nebeneinander, die sonst niemand vergleicht — die aus dem Bestand, so wie er
- * gerade im Repository liegt, und die aus dem letzten Build, also die des öffentlichen
- * Katalogs. Sind sie gleich, ist alles draußen. Sind sie es nicht, läuft der Build noch.
+ * stellt: **Ist meine Änderung schon im Katalog angekommen?** Dafür wird hier verglichen,
+ * was sonst niemand nebeneinanderlegt — der Bestand, so wie er gerade im Repository liegt,
+ * und der aus dem letzten Build, also der des öffentlichen Katalogs. Verglichen werden die
+ * Einträge selbst und nicht nur ihre Anzahl: Eine Berichtigung ändert die Anzahl nicht.
  *
  * Bis Paket 5 stand hier nur die Zahl aus dem Build, weil die andere sieben Dateiabrufe
  * gekostet hätte, für die es damals keinen zweiten Grund gab. Den gibt es jetzt: Dieselbe
@@ -17,7 +17,8 @@
  * Build sind auch dann noch da, denn sie stecken im Bündel dieser Seite.
  */
 import Grundgeruest from '../../layouts/Grundgeruest.astro';
-import { datenstand, gesamtAnzahl, spartenUebersicht } from '../../lib/daten';
+import { vergleicheMitKatalog, type Unterschied } from '../../lib/bestand';
+import { alleMedien, datenstand, gesamtAnzahl, spartenUebersicht } from '../../lib/daten';
 import { AblageFehler, holeAenderungen, tokenAblauf, type Aenderung } from '../../lib/github';
 import { liesBestandUndPapierkorb } from '../../lib/pflege';
 
@@ -26,12 +27,14 @@ export const prerender = false;
 /** Die Zahlen aus dem Bestand — leer, solange nichts gelesen werden konnte. */
 let imBestand = new Map<string, number>();
 let imPapierkorb = 0;
+let unterschied: Unterschied = { neu: 0, geaendert: 0, entfernt: 0 };
 let fehler: string | null = null;
 
 try {
   const { bestand, papierkorb } = await liesBestandUndPapierkorb();
   imBestand = new Map([...bestand.dateien].map(([sparte, { datei }]) => [sparte, datei.items.length]));
   imPapierkorb = papierkorb.datei.items.length;
+  unterschied = vergleicheMitKatalog(bestand.medien, alleMedien);
 } catch (ausnahme) {
   fehler =
     ausnahme instanceof AblageFehler
@@ -75,7 +78,16 @@ const ablauf = tokenAblauf();
 const tokenWarnung = ablauf && ablauf.tageBis < 30 ? ablauf : null;
 
 const gesamtImBestand = [...imBestand.values()].reduce((summe, anzahl) => summe + anzahl, 0);
-const wartend = fehler ? 0 : gesamtImBestand - gesamtAnzahl;
+const wartend = unterschied.neu + unterschied.geaendert + unterschied.entfernt;
+
+/** „2 neu, 1 geändert“ — nur, was es auch gibt. */
+const wartendImEinzelnen = [
+  unterschied.neu > 0 && `${unterschied.neu} neu`,
+  unterschied.geaendert > 0 && `${unterschied.geaendert} geändert`,
+  unterschied.entfernt > 0 && `${unterschied.entfernt} entfernt`,
+]
+  .filter(Boolean)
+  .join(', ');
 
 /** Eine Sparte wird gezeigt, wenn sie irgendwo Einträge hat — im Bestand oder im Katalog. */
 const zeilen = spartenUebersicht.map((eintrag) => ({
@@ -92,28 +104,30 @@ const alsDatum = (iso: string): string => iso.split('-').reverse().join('.');
 ---
 
 <Grundgeruest titel="Verwaltung" nichtIndexieren>
-  <div class="kopf">
-    <h1 class="ueberschrift">Verwaltung</h1>
-    <form method="post" action="/api/abmelden/">
-      <button type="submit">Abmelden</button>
-    </form>
-  </div>
+  <h1 class="ueberschrift">Was möchten Sie tun?</h1>
 
   <nav class="wege" aria-label="Bereiche">
-    <a class="knopf" href="/verwaltung/neu/">Neuer Titel</a>
-    <a class="knopf leise" href="/verwaltung/bestand/">Bestand durchsehen</a>
-    <a class="knopf leise" href="/verwaltung/papierkorb/">
-      Papierkorb{imPapierkorb > 0 && <> ({zahl.format(imPapierkorb)})</>}
+    <a class="weg haupt" href="/verwaltung/neu/">
+      <svg aria-hidden="true"><use href="/motive.svg#buch"></use></svg>
+      <span>
+        <strong>Neues Buch erfassen</strong>
+        Strichcode scannen, prüfen, speichern
+      </span>
     </a>
-    <a class="knopf leise" href="/verwaltung/export/">Export</a>
-    <a class="knopf leise" href="/verwaltung/protokoll/">Protokoll</a>
+    <a class="weg" href="/verwaltung/bestand/">
+      <svg aria-hidden="true"><use href="/motive.svg#lupe"></use></svg>
+      <span>
+        <strong>Suchen und ändern</strong>
+        Angaben berichtigen oder etwas löschen
+      </span>
+    </a>
   </nav>
 
-  {fehler && <p class="warnung">{fehler}</p>}
+  {fehler && <p class="fehler">{fehler}</p>}
 
   {
     tokenWarnung && (
-      <p class="warnung">
+      <p class="fehler">
         Das Zugriffstoken für GitHub läuft am {alsDatum(tokenWarnung.datum)} ab
         {tokenWarnung.tageBis >= 0
           ? ` — in ${tokenWarnung.tageBis} Tagen.`
@@ -125,7 +139,7 @@ const alsDatum = (iso: string): string => iso.split('-').reverse().join('.');
   }
 
   <section aria-labelledby="bestand-titel">
-    <h2 id="bestand-titel" class="abschnitt">Bestand</h2>
+    <h2 id="bestand-titel" class="abschnitt">Stand des Katalogs</h2>
 
     <p class="stand">
       {
@@ -136,19 +150,14 @@ const alsDatum = (iso: string): string => iso.split('-').reverse().join('.');
           </>
         ) : wartend === 0 ? (
           <>
-            {zahl.format(gesamtImBestand)} Medien. Der Katalog ist auf demselben Stand — es
-            wartet nichts auf Veröffentlichung.
+            {zahl.format(gesamtImBestand)} Medien. Alles ist im Katalog
+            sichtbar.
           </>
         ) : (
           <>
-            {zahl.format(gesamtImBestand)} Medien im Bestand, {zahl.format(gesamtAnzahl)} davon
-            im Katalog
-            {datenstand && <> (Stand vom {alsDatum(datenstand)})</>}.
-            {' '}
-            {wartend > 0
-              ? `${zahl.format(wartend)} ${wartend === 1 ? 'Änderung wartet' : 'Änderungen warten'} noch auf den nächsten Build.`
-              : 'Der Katalog wird gerade neu gebaut.'}{' '}
-            Das dauert ein bis zwei Minuten und läuft von selbst.
+            {zahl.format(gesamtImBestand)} Medien im Bestand.{' '}
+            {zahl.format(wartend)}{wartend === 1 ? ' Eintrag ist' : ' Einträge sind'} noch nicht
+            im öffentlichen Katalog angekommen ({wartendImEinzelnen}). Das dauert ein bis zwei Minuten und läuft von selbst.
           </>
         )
       }
@@ -194,159 +203,120 @@ const alsDatum = (iso: string): string => iso.split('-').reverse().join('.');
       </section>
     )
   }
+
+  <nav class="selten" aria-label="Weiteres">
+    <a class="knopf leise" href="/verwaltung/papierkorb/">
+      Papierkorb{imPapierkorb > 0 && <> ({zahl.format(imPapierkorb)})</>}
+    </a>
+    <a class="knopf leise" href="/verwaltung/export/">Liste für Excel</a>
+    <a class="knopf leise" href="/verwaltung/protokoll/">Alle Änderungen</a>
+    <a class="knopf leise" href="/">Zum Katalog</a>
+    <form method="post" action="/api/abmelden/">
+      <button type="submit" class="knopf leise">Abmelden</button>
+    </form>
+  </nav>
 </Grundgeruest>
 
 <style>
-  .kopf {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--abstand-3);
-    margin-bottom: var(--abstand-4);
-  }
-
-  .ueberschrift {
-    margin: 0;
-    font-size: var(--text-titel);
-  }
-
-  button {
-    padding: var(--abstand-1) var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
-    color: var(--farbe-text-leise);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    cursor: pointer;
-    transition:
-      color var(--uebergang),
-      border-color var(--uebergang);
-  }
-
-  button:hover {
-    color: var(--farbe-akzent);
-    border-color: var(--farbe-akzent);
-  }
-
   .wege {
+    display: grid;
+    gap: var(--abstand-3);
+    margin-bottom: var(--abstand-5);
+  }
+
+  .weg {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--abstand-2);
-    margin-bottom: var(--abstand-4);
-  }
-
-  .knopf {
-    padding: var(--abstand-1) var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent);
-    color: var(--farbe-grund);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    text-decoration: none;
-  }
-
-  .knopf:hover {
-    background: var(--farbe-akzent-hell);
-    border-color: var(--farbe-akzent-hell);
-    color: var(--farbe-grund);
-  }
-
-  .knopf.leise {
+    align-items: center;
+    gap: var(--abstand-3);
+    min-height: 7rem;
+    padding: var(--abstand-4);
+    border: 2px solid var(--farbe-rand);
+    border-radius: var(--radius-gross);
     background: var(--farbe-flaeche);
-    border-color: var(--farbe-rand-kraeftig);
-    color: var(--farbe-text-leise);
+    box-shadow: var(--schatten);
+    color: var(--farbe-text);
+    line-height: 1.4;
+    text-decoration: none;
+    transition: transform var(--uebergang);
   }
 
-  .knopf.leise:hover {
+  .weg:hover {
+    transform: translateY(-3px);
+  }
+
+  .weg svg {
+    flex: none;
+    width: 3.5rem;
+    height: 3.5rem;
     color: var(--farbe-akzent);
-    border-color: var(--farbe-akzent);
   }
 
-  .abschnitt {
-    margin: var(--abstand-5) 0 var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
+  .weg strong {
+    display: block;
+    font-family: var(--schrift-titel);
+    font-size: var(--text-sehr-gross);
+    font-weight: 400;
+    line-height: 1.2;
   }
 
-  .warnung {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+  .weg.haupt {
+    border-color: var(--farbe-sonne);
+    background: var(--farbe-sonne);
+  }
+
+  .weg.haupt svg {
+    color: inherit;
+  }
+
+  @media (min-width: 44rem) {
+    .wege {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
   .stand {
     margin: 0 0 var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
   }
 
-  .zahlen {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    max-width: var(--breite-text);
-  }
-
-  .zahlen li {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--abstand-3);
-    padding: var(--abstand-2) 0;
-    border-bottom: 1px solid var(--farbe-rand);
-  }
-
-  .anzahl {
-    font-family: var(--schrift-zahl);
-    font-variant-numeric: tabular-nums;
-    color: var(--farbe-text-leise);
-  }
-
-  .klein {
-    margin-top: var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
+  .zahlen,
   .aenderungen {
-    margin: 0;
+    margin: 0 0 var(--abstand-3);
     padding: 0;
     list-style: none;
     max-width: var(--breite-text);
   }
 
+  .zahlen li,
   .aenderungen li {
     display: flex;
     flex-wrap: wrap;
     gap: var(--abstand-1) var(--abstand-3);
     padding: var(--abstand-2) 0;
     border-bottom: 1px solid var(--farbe-rand);
-    font-size: var(--text-klein);
+  }
+
+  .zahlen li {
+    justify-content: space-between;
   }
 
   .wann {
-    font-family: var(--schrift-zahl);
-    font-variant-numeric: tabular-nums;
     color: var(--farbe-text-leise);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .was {
     flex: 1 1 16rem;
     overflow-wrap: break-word;
+  }
+
+  section {
+    margin-bottom: var(--abstand-5);
+  }
+
+  .selten {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--abstand-2);
   }
 </style>

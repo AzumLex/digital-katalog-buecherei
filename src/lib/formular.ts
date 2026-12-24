@@ -74,12 +74,12 @@ export const GRUPPEN: ReadonlyArray<{ name: Gruppe; titel: string; erklaerung: s
   {
     name: 'werk',
     titel: 'Titel und Autor',
-    erklaerung: 'Wovon ist die Rede. Pflicht sind nur Sparte, Art des Mediums und Titel.',
+    erklaerung: 'Weitere Personen, die am Werk beteiligt waren.',
   },
   {
     name: 'inhalt',
     titel: 'Inhalt',
-    erklaerung: 'Worum es geht, für wen es ist, wie lange es dauert.',
+    erklaerung: 'Was Leserinnen und Leser sonst noch wissen sollten.',
   },
   {
     name: 'ausgabe',
@@ -89,7 +89,7 @@ export const GRUPPEN: ReadonlyArray<{ name: Gruppe; titel: string; erklaerung: s
   {
     name: 'bestand',
     titel: 'In der Bücherei',
-    erklaerung: 'Was dieses Exemplar betrifft — Zustand, Anzahl, Standort.',
+    erklaerung: 'Wo es steht und seit wann es da ist.',
   },
 ];
 
@@ -126,7 +126,48 @@ export interface Feld {
   vorgabe?: string;
   /** Fehlt die Angabe, passt das Feld überall. */
   passung?: Passung;
+  /** Steht im Formular offen da; alles andere liegt unter „Weitere Angaben“. */
+  wichtig: boolean;
 }
+
+/**
+ * Die Felder, die beim Erfassen wirklich jedes Mal vorkommen — in dieser Reihenfolge.
+ *
+ * Alle vierzig Felder auf einmal schrecken ab, und die meisten füllt der ISBN-Abruf oder
+ * niemand. Was hier fehlt, ist nicht weg: Es steht zugeklappt darunter, und dort landet
+ * auch jedes neue Feld aus dem Schema.
+ */
+const WICHTIGE_FELDER: readonly string[] = [
+  'sparte',
+  'medium',
+  'titel',
+  'untertitel',
+  'autor_vorname',
+  'autor_nachname',
+  'genres',
+  'reihe',
+  'band',
+  'figur',
+  'art',
+  'laufzeit_min',
+  'spieler_min',
+  'spieler_max',
+  'spieldauer_min',
+  'alter_ab',
+  'bestand',
+  'status',
+];
+
+/** Welche Medienform eine Sparte üblicherweise hat — die Vorwahl beim Erfassen. */
+export const UEBLICHES_MEDIUM: Record<Sparte, Medienform> = {
+  romane: 'Buch',
+  sachbuecher: 'Buch',
+  kinderbuecher: 'Buch',
+  'kinder-sachbuecher': 'Buch',
+  tonies: 'Tonie',
+  spiele: 'Spiel',
+  cds: 'CD',
+};
 
 /**
  * Felder, die das Formular nicht anbietet.
@@ -159,19 +200,19 @@ const MEHRZEILIG: readonly string[] = ['notiz'];
  */
 const BESCHRIFTUNGEN: Record<string, string> = {
   id: 'Kennung (id)',
-  sparte: 'Sparte',
-  medium: 'Art des Mediums',
+  sparte: 'Wohin gehört es?',
+  medium: 'Was ist es?',
   titel: 'Titel',
   untertitel: 'Untertitel',
   reihe: 'Reihe',
   band: 'Band',
-  autor: 'Autor, wie er auf dem Buch steht',
-  autor_nachname: 'Nachname (danach wird sortiert)',
-  autor_vorname: 'Vorname',
+  autor: 'Name, wie er im Katalog steht',
+  autor_nachname: 'Nachname der Autorin oder des Autors',
+  autor_vorname: 'Vorname der Autorin oder des Autors',
   weitere_autoren: 'Weitere Beteiligte',
   uebersetzung: 'Übersetzung von',
-  figur: 'Figur',
-  genres: 'Genres',
+  figur: 'Wie sieht die Figur aus?',
+  genres: 'Genre',
   seiten: 'Umfang in Seiten',
   isbn: 'ISBN, nur Ziffern',
   isbn_formatiert: 'ISBN mit Bindestrichen',
@@ -214,14 +255,35 @@ const GRUPPE_ERSATZ: Record<string, Gruppe> = {
 /**
  * Hilfetexte, die den des Schemas **ersetzen**.
  *
- * Bisher genau einer. Die Beschreibung von `status` erklärt einem Entwickler, warum es
- * das Feld schon gibt („damit die spätere Ausleihverwaltung keine Datenmigration
- * braucht“) — unter dem Auswahlfeld der Bücherei steht dagegen die Frage, die dort
- * wirklich ansteht: aussortiert oder aus Versehen angelegt? Das ist der Unterschied
- * zwischen „ausgeschieden“ und „Löschen“, und er gehört an die Stelle, an der er
- * entschieden wird (plan.md § 4.5).
+ * Das Schema spricht mit Entwicklern („Sortierschlüssel“, „Grundlage für den Neu-Filter“).
+ * Hier steht dasselbe für die Person, die ein Buch in der Hand hält. Ein leerer Text heißt:
+ * Das Feld erklärt sich selbst, darunter steht nichts.
+ *
+ * Bei `status` steht die Frage, die an dieser Stelle wirklich ansteht: aussortiert oder aus
+ * Versehen angelegt? Das ist der Unterschied zwischen „ausgeschieden“ und „Löschen“, und er
+ * gehört an die Stelle, an der er entschieden wird (plan.md § 4.5).
  */
 const HILFE_ERSATZ: Record<string, string> = {
+  id:
+    'Der dauerhafte Name dieses Eintrags. Er wird automatisch gebildet, Sie müssen hier ' +
+    'nichts tun.',
+  sparte: '',
+  medium: '',
+  titel: 'Ohne Reihe und Band, die haben eigene Felder.',
+  reihe: 'Nur, wenn das Buch zu einer Serie gehört, zum Beispiel „Altaussee-Krimi“.',
+  autor: 'Wird aus Vor- und Nachname gebildet.',
+  autor_nachname: 'Danach wird die Liste im Katalog sortiert.',
+  genres: 'Antippen genügt. Mehrere sind möglich.',
+  isbn: '',
+  isbn_formatiert: '',
+  waehrung_original: 'Nur, wenn der Preis nicht in Euro ist, zum Beispiel „ATS“.',
+  art: 'Zum Beispiel „Hörspiel“ oder „Hörbuch“.',
+  figur: 'Zum Beispiel „gelber Löwe mit Krone“. Daran erkennen Kinder den Tonie.',
+  notiz: 'Zum Beispiel „Auch für Jugendliche ab 15“. Steht im Katalog für alle sichtbar.',
+  bestand: 'Wie viele Stück davon stehen in der Bücherei?',
+  standort: 'Zum Beispiel „Regal 4 links“.',
+  signatur: 'Falls ein Schild am Buchrücken klebt.',
+  erfasst_am: 'Danach richtet sich „Neu im Regal“ auf der Startseite.',
   status:
     'Ein Buch, das aussortiert, verkauft oder verschenkt wurde, bekommt hier ' +
     '„ausgeschieden“ — der Eintrag bleibt dann im Katalog sichtbar, mit seiner ' +
@@ -230,12 +292,7 @@ const HILFE_ERSATZ: Record<string, string> = {
 
 /** Ergänzungen zum Hilfetext des Schemas, wo der für die Bücherei zu knapp ist. */
 const HILFE_ZUSATZ: Record<string, string> = {
-  id:
-    'Drei Kleinbuchstaben, ein Bindestrich, dann Kleinbuchstaben, Ziffern und ' +
-    'Bindestriche — zum Beispiel „rom-die-rote-frau“.',
   weitere_autoren: 'Mehrere durch Komma trennen.',
-  genres: 'Mehrere durch Komma trennen.',
-  titel: 'Ohne Reihen- und Bandangabe — die haben eigene Felder.',
 };
 
 /** Die vier Sparten, in denen Bücher stehen — gebraucht für die Passung unten. */
@@ -371,6 +428,7 @@ function baueFeld(name: string): Feld {
     max: eigenschaft.maximum,
     vorgabe: eigenschaft.default === undefined ? undefined : zuFormularwert(eigenschaft.default),
     passung: PASSUNG[name],
+    wichtig: WICHTIGE_FELDER.includes(name),
   };
 }
 
@@ -385,9 +443,14 @@ export const FELDER: readonly Feld[] = FELDREIHENFOLGE.filter(
   (name) => !(NICHT_IM_FORMULAR as readonly string[]).includes(name),
 ).map(baueFeld);
 
-/** Die Felder eines Abschnitts. */
-export function felderDerGruppe(gruppe: Gruppe): Feld[] {
-  return FELDER.filter((feld) => feld.gruppe === gruppe);
+/** Die offen gezeigten Felder, in der Reihenfolge von `WICHTIGE_FELDER`. */
+export const HAUPTFELDER: readonly Feld[] = FELDER.filter((feld) => feld.wichtig).sort(
+  (a, b) => WICHTIGE_FELDER.indexOf(a.name) - WICHTIGE_FELDER.indexOf(b.name),
+);
+
+/** Die zugeklappten Felder eines Abschnitts unter „Weitere Angaben“. */
+export function weitereFelder(gruppe: Gruppe): Feld[] {
+  return FELDER.filter((feld) => feld.gruppe === gruppe && !feld.wichtig);
 }
 
 /**

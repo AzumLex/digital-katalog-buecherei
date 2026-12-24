@@ -14,8 +14,8 @@
  * werden kann. Die Oberfläche nennt sie („Angaben von Google Books“); wer eine Angabe für
  * falsch hält, soll wissen, wen er nicht fragen muss.
  *
- * **Keine neue Abhängigkeit.** `fetch` bringt Node mit, beide Dienste antworten mit JSON
- * und brauchen keinen Schlüssel.
+ * **Keine neue Abhängigkeit.** `fetch` bringt Node mit, und keiner der Dienste braucht
+ * einen Schlüssel.
  *
  * Läuft nur auf dem Server: Der Aufruf aus dem Browser wäre eine Anfrage von der Bücherei
  * an einen fremden Dienst — mit ihrer Adresse, ihrem Browser und ohne dass wir wüssten,
@@ -23,6 +23,7 @@
  */
 import schema from '../../schema/medium.schema.json' with { type: 'json' };
 import type { Medium } from './daten.ts';
+import { ausMarcXml } from './dnb.ts';
 
 /* ------------------------------------------------------------------ *
  * Was ein Anbieter liefern darf
@@ -73,10 +74,10 @@ export interface Anbieter {
 /**
  * Wie lange auf einen Dienst gewartet wird.
  *
- * Sechs Sekunden je Anbieter. Die Serverfunktion darf 30 Sekunden laufen
+ * Sechs Sekunden je Anbieter, bei drei Anbietern also höchstens achtzehn. Die Serverfunktion darf 30 Sekunden laufen
  * (`astro.config.mjs`), und vor dem ersten Dienst wird schon der Bestand gelesen. Wer
- * eine ISBN eintippt, wartet außerdem — nach zwölf Sekunden ist von Hand eintragen
- * schneller als weiter zu warten.
+ * eine ISBN eintippt, wartet außerdem — länger zu warten dauert mehr als von Hand
+ * einzutragen.
  */
 const ZEITGRENZE_MS = 6_000;
 
@@ -90,14 +91,14 @@ const ZEITGRENZE_MS = 6_000;
 const JAHR = schema.properties.jahr;
 const SEITEN_MIN = schema.properties.seiten.minimum;
 
-/** Holt JSON von einer Adresse — mit Zeitgrenze und ohne Umschweife. */
-async function holeJson(adresse: string): Promise<unknown> {
+/** Fragt eine Adresse — mit Zeitgrenze und ohne Umschweife. */
+async function frage(adresse: string, format: string): Promise<Response> {
   const abbruch = AbortSignal.timeout(ZEITGRENZE_MS);
   const antwort = await fetch(adresse, {
     signal: abbruch,
     headers: {
-      accept: 'application/json',
-      // Ein Kennzeichen, an dem die Betreiber erkennen, wer da fragt. Beide Dienste bitten
+      accept: format,
+      // Ein Kennzeichen, an dem die Betreiber erkennen, wer da fragt. Die Dienste bitten
       // in ihren Hinweisen darum; ohne eines sieht der Aufruf aus wie ein Skript, das man
       // sperren möchte.
       'user-agent': 'buecherei-katalog (Bestandspflege)',
@@ -108,7 +109,11 @@ async function holeJson(adresse: string): Promise<unknown> {
     throw new Error(`${adresse} antwortete mit ${antwort.status}`);
   }
 
-  return antwort.json();
+  return antwort;
+}
+
+async function holeJson(adresse: string): Promise<unknown> {
+  return (await frage(adresse, 'application/json')).json();
 }
 
 /** Text aus fremden Daten: nur, wenn wirklich etwas dasteht. */
@@ -195,7 +200,7 @@ function ohneLeeres(angaben: Teilmedium): Teilmedium | null {
  * ------------------------------------------------------------------ */
 
 /**
- * Google Books — der erste Anbieter, weil er deutschsprachige Titel am besten kennt.
+ * Google Books — gefragt, wenn die Nationalbibliothek ein Buch nicht kennt.
  *
  * Kein Schlüssel nötig. Die Antwort enthält `totalItems` und `items`; gefragt wird nur der
  * erste Treffer, denn die Suche `q=isbn:…` ist eindeutig — eine ISBN gehört zu genau
@@ -242,7 +247,7 @@ const googleBooks: Anbieter = {
  * ------------------------------------------------------------------ */
 
 /**
- * OpenLibrary — der zweite Versuch.
+ * OpenLibrary — der letzte Versuch.
  *
  * Bei deutschen Titeln lückenhaft, dafür oft mit Erscheinungsort, den Google Books nicht
  * mitliefert. Die Antwort ist ein Objekt, dessen einziger Schlüssel die angefragte ISBN
@@ -286,39 +291,61 @@ const openLibrary: Anbieter = {
 };
 
 /* ------------------------------------------------------------------ *
- * Die Deutsche Nationalbibliothek — die vorbereitete Stelle
+ * Deutsche Nationalbibliothek
  * ------------------------------------------------------------------ */
 
+/** Sprachcodes der DNB (dreistellig) → die des Katalogs. Was fehlt, bleibt leer. */
+const SPRACHCODES: Record<string, string> = { ger: 'de', eng: 'en', fre: 'fr', ita: 'it', spa: 'es' };
+
 /**
- * **Noch nicht gebaut, mit Absicht** (plan.md § 4.6, Anbieter 3).
+ * Die Deutsche Nationalbibliothek — zuerst gefragt.
  *
- * Sachlich wären die Angaben der DNB für deutschsprachige Bücher die besten von allen:
- * Verlag, Ort, Seitenzahl und Einband kommen dort aus der Pflichtablieferung und nicht aus
- * einem Händlerkatalog. Die Schnittstelle ist SRU
- * (`https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&query=num%3D<isbn>`)
- * und antwortet mit MARC21-XML, nicht mit JSON.
- *
- * **Zu klären ist eine einzige Frage:** ob der SRU-Zugang weiterhin ohne Zugangstoken
- * benutzt werden darf und was die aktuellen Nutzungsbedingungen für eine öffentlich
- * erreichbare Seite verlangen — das hat sich in der Vergangenheit geändert, und wenn ein
- * Token nötig ist, kommt eine weitere Umgebungsvariable dazu (plan.md § 9 (d)).
- *
- * Erst wenn das beantwortet ist, entsteht hier ein dritter `Anbieter` mit einem
- * XML-Auswerter — ein `DOMParser` steht in der Serverumgebung nicht zur Verfügung, es
- * liefe also auf ein paar reguläre Ausdrücke für die gebrauchten MARC-Felder hinaus oder
- * auf die erste zusätzliche Abhängigkeit dieses Umbaus. Auch das gehört in die
- * Entscheidung.
+ * Für deutschsprachige Bücher die beste Quelle: Die Angaben stammen aus der
+ * Pflichtablieferung und nicht aus einem Händlerkatalog, und Nach- und Vorname kommen
+ * bereits getrennt. Der Zugang ist laut DNB kostenlos und ohne Registrierung
+ * (https://www.dnb.de/sru, nachgesehen im Dezember 2026).
  */
-export const DNB_STEHT_AUS =
-  'Die DNB wäre der dritte Anbieter. Vor dem Bau ist zu klären, ob ihr SRU-Zugang ohne ' +
-  'Zugangstoken benutzt werden darf.';
+const nationalbibliothek: Anbieter = {
+  name: 'Deutsche Nationalbibliothek',
+
+  async hole(isbn) {
+    const antwort = await frage(
+      'https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve' +
+        `&query=num%3D${encodeURIComponent(isbn)}&recordSchema=MARC21-xml&maximumRecords=5`,
+      'application/xml',
+    );
+    const buch = ausMarcXml(await antwort.text());
+    if (!buch) return null;
+
+    const [erste, ...weitere] = buch.personen;
+    const [nachname, vorname] = (erste ?? '').split(/,\s*/, 2);
+
+    return ohneLeeres({
+      titel: buch.titel,
+      untertitel: buch.untertitel,
+      autor: [vorname, nachname].filter(Boolean).join(' ') || undefined,
+      autor_nachname: nachname || undefined,
+      autor_vorname: vorname || undefined,
+      weitere_autoren: weitere.map((name) => name.split(/,\s*/, 2).reverse().join(' ')),
+      verlag: buch.verlag,
+      ort: buch.ort,
+      jahr: jahrAus(buch.jahr),
+      seiten: seitenAus(buch.seiten),
+      sprache: buch.sprache && SPRACHCODES[buch.sprache],
+    });
+  },
+};
 
 /* ------------------------------------------------------------------ *
  * Die Reihe
  * ------------------------------------------------------------------ */
 
 /** Die Anbieter in der Reihenfolge, in der sie gefragt werden. */
-export const ANBIETER: readonly Anbieter[] = [googleBooks, openLibrary];
+export const ANBIETER: readonly Anbieter[] = [
+  nationalbibliothek,
+  googleBooks,
+  openLibrary,
+];
 
 /** Das Ergebnis einer Abfrage über alle Anbieter. */
 export interface Abfrageergebnis {

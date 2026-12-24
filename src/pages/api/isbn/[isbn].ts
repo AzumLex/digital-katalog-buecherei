@@ -94,13 +94,11 @@ export const GET: APIRoute = async ({ params, url }) => {
         // „nichts bekannt". Das ist bei älteren und bei kleinen Verlagen der Normalfall
         // und kein Grund, eine Fehlermeldung zu zeigen.
         meldung: gestoert
-          ? 'Zu dieser ISBN kam keine Antwort — mindestens ein Dienst hat gerade nicht ' +
-            'geantwortet. Manchmal hilft ein zweiter Versuch; sonst tragen Sie die ' +
-            'Angaben bitte von Hand ein. Es fehlt dadurch nichts, was der Katalog später ' +
-            'nicht auch hätte.'
-          : 'Zu dieser ISBN ist bei Google Books und OpenLibrary nichts verzeichnet. Das ' +
-            'kommt bei älteren Büchern und kleinen Verlagen vor — bitte die Angaben von ' +
-            'Hand eintragen.',
+          ? 'Gerade kam keine Antwort. Bitte versuchen Sie es noch einmal, oder tragen Sie ' +
+            'die Angaben unten selbst ein.'
+          : 'Dieses Buch ist weder bei der Nationalbibliothek noch bei Google Books oder ' +
+            'OpenLibrary verzeichnet. Das kommt bei älteren Büchern vor. Bitte tragen Sie die ' +
+            'Angaben unten selbst ein.',
       });
     }
 
@@ -135,10 +133,7 @@ export const GET: APIRoute = async ({ params, url }) => {
             sicht.medien.map((medium) => medium.id),
           )
         : undefined,
-      meldung:
-        `Angaben von ${herkunft}. Bitte durchsehen und berichtigen — geholte Angaben ` +
-        'sind Vorschläge, keine Wahrheit. Gespeichert wird nichts, bevor Sie unten auf ' +
-        '„Speichern“ drücken.',
+      meldung: `Gefunden (Quelle: ${herkunft}). Bitte kurz durchsehen und dann speichern.`,
     });
   } catch (fehler) {
     return fehlerAntwort(fehler);

@@ -8,6 +8,9 @@
  * Markup gegossen wird.
  */
 
+import { statusText } from './anzeige.ts';
+import type { MedienStatus } from './daten.ts';
+
 /** Die Felder, die eine Listenzeile braucht. */
 export interface Zeilenquelle {
   id: string;
@@ -27,6 +30,10 @@ export interface Zeilenquelle {
   ort?: string;
   jahr?: number;
   seiten?: number;
+  /** Bestimmt das Bild auf dem gezeichneten Umschlag. */
+  genres?: string[];
+  /** Fehlt in den Browserdaten, wenn der Titel verfügbar ist — siehe `abweichenderStatus`. */
+  status?: MedienStatus;
 }
 
 export interface Zeilenfelder {
@@ -37,6 +44,8 @@ export interface Zeilenfelder {
   /** „Ein Fall für August Emmerich · Band 1" */
   reihe?: string;
   figur?: string;
+  /** „vermisst“, „ausgeschieden“ … — leer, wenn der Titel verfügbar ist. */
+  status?: string;
   /** Kurze Zusatzzeile, je nach Medienform anders zusammengestellt. */
   zusatz?: string;
 }
@@ -77,8 +86,19 @@ function zusatzzeile(q: Zeilenquelle): string {
   return teile.filter(Boolean).join(' · ');
 }
 
+/**
+ * Der Status, sofern er etwas zu sagen hat.
+ *
+ * „verfügbar“ ist der Regelfall und stünde sonst in jeder Zeile. Wer vor dem Regal steht,
+ * muss nur wissen, wenn ein Titel dort **nicht** zu finden ist.
+ */
+export function abweichenderStatus(status?: MedienStatus): MedienStatus | undefined {
+  return status && status !== 'verfuegbar' ? status : undefined;
+}
+
 export function zeilenfelder(q: Zeilenquelle): Zeilenfelder {
   const reihe = [q.reihe, q.band === undefined ? '' : `Band ${q.band}`].filter(Boolean).join(' · ');
+  const status = abweichenderStatus(q.status);
 
   return {
     autor: ordnungsform(q) || undefined,
@@ -87,5 +107,6 @@ export function zeilenfelder(q: Zeilenquelle): Zeilenfelder {
     reihe: reihe || undefined,
     figur: q.figur || undefined,
     zusatz: zusatzzeile(q) || undefined,
+    status: status && statusText(status),
   };
 }

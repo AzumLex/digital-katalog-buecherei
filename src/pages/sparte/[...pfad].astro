@@ -79,6 +79,9 @@ const bezeichnung = datei?.bezeichnung ?? sparte;
 // Daten, nicht je Sparte festgelegt. Die Werte samt Trefferzahlen füllt das Skript.
 const facetten = facettenDerSparte(sparte);
 
+/** Dieselbe Bedingung wie im Filterpanel: Ohne Panel braucht es auch keine Spalte dafür. */
+const hatFilter = facetten.some((f) => f.art !== 'schalter');
+
 const seitenTitel =
   seite.anzahlSeiten > 1
     ? `${bezeichnung} — Seite ${seite.nummer} von ${seite.anzahlSeiten}`
@@ -108,6 +111,7 @@ const beschreibung =
   beschreibung={beschreibung}
   kanonisch={kanonisch}
   nichtIndexieren={!istStandard}
+  breit={hatFilter}
 >
   <nav class="brotkrumen" aria-label="Pfad">
     <a href="/">Katalog</a> <span aria-hidden="true">›</span> <span>{bezeichnung}</span>
@@ -143,21 +147,25 @@ const beschreibung =
           <Sortierwahl sparte={sparte} aktuell={sortierung} neuVerfuegbar={neuVerfuegbar} />
         </div>
 
-        <Filterpanel sparte={sparte} facetten={facetten} />
+        <div class:list={[{ spalten: hatFilter }]}>
+          <Filterpanel sparte={sparte} facetten={facetten} />
 
-        <div class="filter-aktiv" id="filter-aktiv" hidden />
+          <div class="ergebnisse">
+            <div class="filter-aktiv" id="filter-aktiv" hidden />
 
-        <p class="nur-vorlesen">Sortierung: {SORTIER_TEXTE[sortierung].lang}</p>
+            <p class="nur-vorlesen">Sortierung: {SORTIER_TEXTE[sortierung].lang}</p>
 
-        <ul class="katalogliste" id="katalogliste">
-          {seite.eintraege.map((medium) => {
-            const schluessel = anker.get(medium.id);
-            return <Medieneintrag medium={medium} anker={schluessel ? autorAnker(schluessel) : undefined} />;
-          })}
-        </ul>
+            <ul class="katalogliste" id="katalogliste">
+              {seite.eintraege.map((medium) => {
+                const schluessel = anker.get(medium.id);
+                return <Medieneintrag medium={medium} anker={schluessel ? autorAnker(schluessel) : undefined} />;
+              })}
+            </ul>
 
-        <div id="blaetterung">
-          <Blaetterung sparte={sparte} sortierung={sortierung} seite={seite} />
+            <div id="blaetterung">
+              <Blaetterung sparte={sparte} sortierung={sortierung} seite={seite} />
+            </div>
+          </div>
         </div>
       </div>
     )
@@ -172,11 +180,10 @@ const beschreibung =
     seite.anzahlEintraege === 0 && (
       <div class="leerhinweis">
         <p>
-          Für diese Sparte liegen noch keine Daten vor. Die Sparte ist bereits angelegt, damit die
-          Titel nur noch eingetragen werden müssen.
+          Diese Sparte wird gerade erst erfasst und ist im Katalog noch leer.
         </p>
         <p class="klein">
-          Wie das geht, steht in der <code>README.md</code> unter „Einen Titel hinzufügen“.
+          Was davon schon in der Bücherei steht, erfahren Sie an der Ausleihe.
         </p>
       </div>
     )
@@ -184,42 +191,40 @@ const beschreibung =
 </Grundgeruest>
 
 <style>
-  .brotkrumen {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .brotkrumen span {
-    margin: 0 0.25em;
-  }
-
-  .ueberschrift {
-    margin: var(--abstand-2) 0 0;
-    font-size: var(--text-titel);
-    letter-spacing: -0.01em;
-  }
-
   .bilanz {
-    margin: var(--abstand-2) 0 0;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+    margin: 0;
     color: var(--farbe-text-leise);
   }
 
   .werkzeuge {
-    margin: var(--abstand-4) 0 var(--abstand-3);
-    padding-bottom: var(--abstand-3);
-    border-bottom: 1px solid var(--farbe-rand);
+    margin: var(--abstand-3) 0 var(--abstand-4);
   }
 
+  /*
+   * Ab hier steht das Filterpanel neben der Liste statt darüber. Dieselbe Breite steht in
+   * `filter.ts`, das das Panel ab da aufgeklappt zeigt.
+   */
+  @media (min-width: 64rem) {
+    .spalten {
+      display: grid;
+      grid-template-columns: 17rem minmax(0, 1fr);
+      gap: var(--abstand-5);
+      align-items: start;
+    }
+  }
+
+  /* Am Handy steht eine Karte je Zeile; sobald Platz ist, zwei nebeneinander. */
+  @media (min-width: 80rem) {
+    .ergebnisse .katalogliste {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 
   .leerhinweis {
     margin-top: var(--abstand-4);
     padding: var(--abstand-4);
+    border-radius: var(--radius-gross);
     background: var(--farbe-flaeche-leise);
-    border: 1px dashed var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
   }
 
   .leerhinweis p {
@@ -228,13 +233,5 @@ const beschreibung =
 
   .leerhinweis .klein {
     margin-top: var(--abstand-2);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  code {
-    font-family: var(--schrift-zahl);
-    font-size: 0.9em;
   }
 </style>

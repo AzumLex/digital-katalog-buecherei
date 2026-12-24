@@ -8,6 +8,7 @@
 import { alleMedien, medienDerSparte, spartenNachName, type Medium, type Sparte } from './daten.ts';
 import { autorSchluessel } from './anzeige.ts';
 import { baueSuchtexte } from './suchdokumente.ts';
+import { abweichenderStatus } from './zeile.ts';
 import { leiteFacettenAb, type Facette, type Listeneintrag } from './facetten.ts';
 
 /** Formatstand von `/liste/<sparte>.json`. */
@@ -62,6 +63,7 @@ function zuEintrag(m: Medium, suchtext: string | undefined): Listeneintrag {
     spieler_max: falls(m.spieler_max),
     spieldauer_min: falls(m.spieldauer_min),
     erfasst_am: m.erfasst_am ?? undefined,
+    status: abweichenderStatus(m.status),
     suchbar: suchtext,
   };
 }

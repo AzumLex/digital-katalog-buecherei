@@ -6,8 +6,11 @@
  * `suchoptionen.ts`.
  */
 import MiniSearch from 'minisearch';
-import { alleMedien, spartenUebersicht, type Medium, type Sparte } from './daten.ts';
+import { alleMedien, spartenUebersicht, type MedienStatus, type Medium, type Sparte } from './daten.ts';
 import { autorAnzeige } from './anzeige.ts';
+import { alsIsbn13 } from './isbn.ts';
+import { umschlag } from './umschlag.ts';
+import { abweichenderStatus } from './zeile.ts';
 import {
   INDEX_VERSION,
   MIN_BEGRIFF,
@@ -39,6 +42,7 @@ export interface Suchdokument {
   genres?: string;
   figur?: string;
   teile?: string;
+  isbn?: string;
   // gespeicherte Felder für die Trefferanzeige
   autorAnzeige?: string;
   band?: number;
@@ -48,6 +52,9 @@ export interface Suchdokument {
   ort?: string;
   jahr?: number;
   seiten?: number;
+  status?: MedienStatus;
+  /** Das Bild auf dem gezeichneten Umschlag; die Farbe folgt aus der Kennung. */
+  motiv?: string;
 }
 
 /* ------------------------------------------------------------------ *
@@ -58,6 +65,17 @@ function autorenText(m: Medium): string {
   return [m.autor, m.autor_nachname, m.autor_vorname, ...(m.weitere_autoren ?? [])]
     .filter(Boolean)
     .join(' ');
+}
+
+/**
+ * Die ISBN für den Index — immer dreizehnstellig, damit die alte Zahl aus dem Impressum
+ * und die neue unter dem Strichcode dasselbe Buch finden.
+ *
+ * Eine ISBN mit falscher Prüfziffer lässt sich nicht umrechnen und bleibt, wie sie ist.
+ * Sie steht getrennt von `rohtexte`, weil Ziffern im Wortschatz nichts zu suchen haben.
+ */
+function isbnText(m: Medium): string | undefined {
+  return m.isbn ? (alsIsbn13(m.isbn) ?? m.isbn) : undefined;
 }
 
 /** Die durchsuchten Rohtexte eines Mediums, ohne das abgeleitete Feld `teile`. */
@@ -226,6 +244,9 @@ export function baueSuchtexte(medien: Medium[] = alleMedien): Map<string, string
       if (teil) woerter.add(teil);
     }
 
+    const isbn = isbnText(m);
+    if (isbn) woerter.add(isbn);
+
     texte.set(m.id, [...woerter].join(' '));
   }
 
@@ -256,6 +277,7 @@ export function baueDokumente(medien: Medium[] = alleMedien): Suchdokument[] {
     // Nach dem Spread, weil der Titel als Pflichtfeld immer gesetzt ist.
     titel: m.titel,
     teile: baueTeile(m, wortschatz) || undefined,
+    isbn: isbnText(m),
     autorAnzeige: autorAnzeige(m) || undefined,
     band: m.band,
     art: m.art,
@@ -264,6 +286,8 @@ export function baueDokumente(medien: Medium[] = alleMedien): Suchdokument[] {
     ort: m.ort,
     jahr: m.jahr,
     seiten: m.seiten,
+    status: abweichenderStatus(m.status),
+    motiv: umschlag(m).motiv,
   }));
 }
 

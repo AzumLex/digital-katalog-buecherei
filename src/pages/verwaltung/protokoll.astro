@@ -120,7 +120,7 @@ const historie = aenderungen[0]?.adresse.split('/commit/')[0];
           {block.eintraege.map((eintrag) => (
             <li>
               <span class="uhrzeit">{eintrag.uhrzeit}</span>
-              <span class="meldung">{eintrag.meldung}</span>
+              <span class="was">{eintrag.meldung}</span>
               <span class="wer">{eintrag.wer}</span>
               <a class="ansehen" href={eintrag.adresse} target="_blank" rel="noopener noreferrer">
                 Ansehen
@@ -149,37 +149,16 @@ const historie = aenderungen[0]?.adresse.split('/commit/')[0];
 </Grundgeruest>
 
 <style>
-  .brotkrumen {
-    margin-bottom: var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .ueberschrift {
-    margin: 0 0 var(--abstand-4);
-    font-size: var(--text-titel);
-  }
-
-  .anleitung {
-    max-width: var(--breite-text);
-    margin-bottom: var(--abstand-5);
-  }
-
   .tagestitel {
-    margin: var(--abstand-5) 0 var(--abstand-2);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--farbe-text-leise);
+    margin: var(--abstand-4) 0 var(--abstand-2);
+    font-size: var(--text-gross);
   }
 
   .eintraege {
     margin: 0;
     padding: 0;
     list-style: none;
-    max-width: var(--breite-text);
+    max-width: 44rem;
   }
 
   .eintraege li {
@@ -194,31 +173,26 @@ const historie = aenderungen[0]?.adresse.split('/commit/')[0];
   }
 
   .uhrzeit {
-    font-family: var(--schrift-zahl);
-    font-size: var(--text-klein);
-    font-variant-numeric: tabular-nums;
     color: var(--farbe-text-leise);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .meldung {
+  .was {
     /* Lange Titel in einer Commit-Meldung dürfen umbrechen, aber nicht aus dem Raster
        laufen — dieselbe Vorsorge wie bei den Überschriften in global.css. */
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
   }
 
   .wer {
     grid-column: 2;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-winzig);
     color: var(--farbe-text-leise);
+    font-size: var(--text-winzig);
   }
 
   .ansehen {
     grid-row: 1;
     grid-column: 3;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
     white-space: nowrap;
   }
 
@@ -227,36 +201,16 @@ const historie = aenderungen[0]?.adresse.split('/commit/')[0];
       grid-template-columns: 1fr auto;
     }
 
-    .meldung {
+    .ansehen {
+      grid-column: 2;
+    }
+
+    .was {
       grid-column: 1 / -1;
     }
 
     .wer {
       grid-column: 1;
     }
-  }
-
-  .leer,
-  .klein {
-    max-width: var(--breite-text);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .klein {
-    margin-top: var(--abstand-4);
-  }
-
-  .fehler {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
   }
 </style>

@@ -17,7 +17,11 @@ import {
   type Suchdaten,
   type Treffer,
 } from '../lib/suchoptionen.ts';
+import { statusText } from '../lib/anzeige.ts';
+import type { MedienStatus } from '../lib/daten.ts';
 import { titelPfad } from '../lib/pfade.ts';
+import { umschlag } from '../lib/umschlag.ts';
+import { baueUmschlag } from './umschlag.ts';
 
 /** Die im Index mitgespeicherten Felder, so wie sie an einem Treffer hängen. */
 interface Trefferdaten extends Treffer {
@@ -35,9 +39,19 @@ interface Trefferdaten extends Treffer {
   ort?: string;
   jahr?: number;
   seiten?: number;
+  status?: MedienStatus;
+  motiv?: string;
 }
 
-const INDEX_URL = '/suchindex.json';
+/**
+ * Der Formatstand steht in der Adresse, weil `vercel.json` dem Browser einen Tag lang
+ * erlaubt, eine alte Fassung zu verwenden. Ohne ihn träfe nach einer Formatänderung neuer
+ * Code auf den alten Index, und die Suche bliebe bis zum nächsten Laden stehen.
+ */
+const INDEX_URL = `/suchindex.json?v=${INDEX_VERSION}`;
+
+/** Steht unter dem leeren Suchfeld. */
+const EINLADUNG = 'Einfach lostippen, ein Teil des Wortes genügt.';
 
 let index: MiniSearch | null = null;
 let daten: Suchdaten | null = null;
@@ -127,26 +141,31 @@ function baueTreffer(t: Trefferdaten, anfrage: string): HTMLLIElement {
   const link = element('a', 'treffer-link');
   link.href = titelPfad(String(t.id));
 
-  if (t.autorAnzeige) {
-    const autor = element('span', 'treffer-autor');
-    setzeHervorgehoben(autor, t.autorAnzeige, anfrage);
-    link.appendChild(autor);
-  }
+  const gezeichnet = umschlag({ id: String(t.id), sparte: t.sparte });
+  link.appendChild(baueUmschlag({ ...gezeichnet, motiv: t.motiv ?? gezeichnet.motiv }));
+  const text = element('span', 'treffer-text');
+  link.appendChild(text);
 
   const titel = element('span', 'treffer-titel');
   setzeHervorgehoben(titel, t.titel, anfrage);
-  link.appendChild(titel);
+  text.appendChild(titel);
+
+  if (t.autorAnzeige) {
+    const autor = element('span', 'treffer-autor');
+    setzeHervorgehoben(autor, t.autorAnzeige, anfrage);
+    text.appendChild(autor);
+  }
 
   if (t.untertitel) {
     const untertitel = element('span', 'treffer-untertitel');
     setzeHervorgehoben(untertitel, t.untertitel, anfrage);
-    link.appendChild(untertitel);
+    text.appendChild(untertitel);
   }
 
   if (t.reihe) {
     const reihe = element('span', 'treffer-reihe');
     setzeHervorgehoben(reihe, t.band ? `${t.reihe} · Band ${t.band}` : t.reihe, anfrage);
-    link.appendChild(reihe);
+    text.appendChild(reihe);
   }
 
   if (t.figur) {
@@ -155,11 +174,12 @@ function baueTreffer(t: Trefferdaten, anfrage: string): HTMLLIElement {
     const name = element('span');
     setzeHervorgehoben(name, t.figur, anfrage);
     figur.appendChild(name);
-    link.appendChild(figur);
+    text.appendChild(figur);
   }
 
   const zusatz = zusatzzeile(t);
-  if (zusatz) link.appendChild(element('span', 'treffer-zusatz', zusatz));
+  if (zusatz) text.appendChild(element('span', 'treffer-zusatz', zusatz));
+  if (t.status) text.appendChild(element('span', 'statusmarke', statusText(t.status)));
 
   zeile.appendChild(link);
   return zeile;
@@ -219,7 +239,7 @@ export function starteSuche(): void {
     status.textContent = text;
   };
 
-  setzeStatus('Taste / springt ins Suchfeld. Die Suche läuft im Browser, es wird nichts übertragen.');
+  setzeStatus(EINLADUNG);
 
   /* ---- Zeichnen ---- */
 
@@ -266,7 +286,7 @@ export function starteSuche(): void {
       ausgabe!.appendChild(baueGruppe(bezeichnung, sparte, gruppe, anfrage, () => zeichne(anfrage)));
     }
 
-    setzeStatus(`${treffer.length} Treffer. Mit den Pfeiltasten durchgehen, Enter öffnet.`);
+    setzeStatus(treffer.length === 1 ? '1 Treffer.' : `${treffer.length} Treffer.`);
   }
 
   function baueKeineTreffer(anfrage: string): HTMLElement {
@@ -313,18 +333,18 @@ export function starteSuche(): void {
       leereAusgabe();
       setzeStatus(
         anfrage.length === 0
-          ? 'Taste / springt ins Suchfeld. Die Suche läuft im Browser, es wird nichts übertragen.'
+          ? EINLADUNG
           : `Noch mindestens ${MIN_ZEICHEN - anfrage.length} Zeichen …`,
       );
       return;
     }
 
     if (!index) {
-      setzeStatus('Suchindex wird geladen …');
+      setzeStatus('Einen Augenblick …');
       try {
         await ladeIndex();
       } catch (fehler) {
-        setzeStatus('Der Suchindex konnte nicht geladen werden. Bitte die Seite neu laden.');
+        setzeStatus('Die Suche konnte nicht geladen werden. Bitte die Seite neu laden.');
         console.error(fehler);
         return;
       }

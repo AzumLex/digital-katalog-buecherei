@@ -6,8 +6,8 @@
  * (die Facetten sind beim Build abgeleitet), aber die Werte samt Trefferzahlen
  * ändern sich mit jeder Auswahl — die baut deshalb das Skript.
  *
- * Auf dem Handy ist das Panel ein zugeklapptes `<details>`; auf breiten Displays
- * klappt das Skript es beim Laden auf. Ohne JavaScript bleibt es zu und sagt, warum.
+ * Auf schmalen Displays ist das Panel ein zugeklapptes `<details>` über der Liste; ab
+ * 64rem steht es als Spalte daneben, und das Skript klappt es beim Laden auf. Ohne JavaScript bleibt es zu und sagt, warum.
  */
 import type { Sparte } from '../lib/daten';
 import type { Facette } from '../lib/facetten';
@@ -27,7 +27,7 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
   zeigen && (
     <details class="filter" id="filterpanel" data-sparte={sparte}>
       <summary class="filter-kopf">
-        <span class="filter-titel">Filter</span>
+        <span class="filter-titel">Auswahl eingrenzen</span>
         <span class="filter-zahl" id="filter-zahl" hidden />
       </summary>
 
@@ -46,65 +46,65 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
    * Komponenten-Kennung dort fehlen würde.
    */
   .filter {
-    margin-bottom: var(--abstand-3);
+    margin-bottom: var(--abstand-4);
     border: 1px solid var(--farbe-rand);
     border-radius: var(--radius);
     background: var(--farbe-flaeche);
-    font-family: var(--schrift-ui);
   }
 
   .filter-kopf {
     display: flex;
     align-items: center;
     gap: var(--abstand-2);
-    padding: 0.75rem var(--abstand-3);
+    min-height: 3.25rem;
+    padding: 0.5rem var(--abstand-3);
+    font-weight: 700;
     cursor: pointer;
-    font-size: var(--text-klein);
-    font-weight: 600;
-    color: var(--farbe-text);
     list-style: none;
   }
 
-  .filter-kopf::-webkit-details-marker {
+  :is(.filter-kopf, .facette-titel)::-webkit-details-marker {
     display: none;
   }
 
-  /* Eigenes Dreieck statt eines Icons aus einer Bibliothek. */
-  .filter-kopf::before {
-    content: '▸';
-    display: inline-block;
-    color: var(--farbe-text-leise);
-    transition: transform var(--uebergang);
+  /* Eigenes Zeichen statt eines Icons aus einer Bibliothek. */
+  .filter-kopf::after,
+  summary.facette-titel::after {
+    content: '+';
+    margin-left: auto;
+    color: var(--farbe-akzent);
+    font-size: 1.5em;
+    line-height: 1;
   }
 
-  .filter[open] .filter-kopf::before {
-    transform: rotate(90deg);
+  .filter[open] > .filter-kopf::after,
+  .facette[open] > summary.facette-titel::after {
+    content: '–';
   }
 
   .filter-zahl {
-    padding: 0 0.45em;
+    padding: 0 0.6em;
     border-radius: 999px;
-    background: var(--farbe-akzent);
-    color: var(--farbe-grund);
-    font-size: var(--text-winzig);
+    background: var(--farbe-sonne);
+    font-size: var(--text-klein);
     font-variant-numeric: tabular-nums;
   }
 
   .filter-koerper {
-    padding: 0 var(--abstand-3) var(--abstand-3);
+    padding: 0 var(--abstand-3) var(--abstand-2);
     border-top: 1px solid var(--farbe-rand);
   }
 
   .filter-hinweis {
-    margin: var(--abstand-3) 0 0;
-    font-size: var(--text-klein);
+    margin: var(--abstand-3) 0;
     color: var(--farbe-text-leise);
+    font-size: var(--text-klein);
   }
 
   /* ---- Eine Facette ---- */
 
   .facette {
-    padding: var(--abstand-3) 0;
+    padding: var(--abstand-2) 0;
     border-bottom: 1px solid var(--farbe-rand);
   }
 
@@ -113,45 +113,48 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
   }
 
   .facette-titel {
-    margin: 0 0 var(--abstand-2);
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    margin: 0;
+    font-family: var(--schrift);
     font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  h3.facette-titel {
+    cursor: default;
   }
 
   .facette-suche {
-    width: 100%;
+    min-height: 2.75rem;
     margin-bottom: var(--abstand-2);
-    padding: 0.4rem 0.6rem;
-    background: var(--farbe-flaeche-leise);
-    border: 1px solid var(--farbe-rand);
-    border-radius: var(--radius);
-    color: var(--farbe-text);
-    font: inherit;
+    padding: 0.4rem 0.8rem;
     font-size: var(--text-klein);
   }
 
   .facette-werte {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
     margin: 0;
     padding: 0;
     list-style: none;
-    max-height: 17rem;
+    max-height: 20rem;
     overflow-y: auto;
   }
 
   .facette-wert {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--abstand-2);
     /* Fingerbreite Trefferfläche — das Panel wird am Regal bedient. */
-    padding: 0.35rem 0.25rem;
-    border-radius: var(--radius);
+    min-height: 2.75rem;
+    padding: 0.25rem 0.4rem;
+    border-radius: 0.5rem;
     font-size: var(--text-klein);
+    line-height: 1.25;
     cursor: pointer;
   }
 
@@ -160,9 +163,8 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
   }
 
   .facette-wert input {
-    margin: 0;
-    accent-color: var(--farbe-akzent);
     flex: none;
+    margin: 0;
   }
 
   .facette-wert .name {
@@ -171,10 +173,9 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
   }
 
   .facette-wert .zahl {
-    font-family: var(--schrift-zahl);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--text-winzig);
     color: var(--farbe-text-leise);
+    font-size: var(--text-winzig);
+    font-variant-numeric: tabular-nums;
   }
 
   /*
@@ -182,7 +183,6 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
    * sprängen die übrigen bei jedem Klick an eine andere Stelle und man klickte daneben.
    */
   .facette-wert.leer {
-    color: var(--farbe-text-leise);
     opacity: 0.55;
   }
 
@@ -190,16 +190,18 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
     cursor: not-allowed;
   }
 
-  .facette-mehr {
-    margin-top: var(--abstand-2);
+  .facette-mehr,
+  .filter-zuruecksetzen {
+    min-height: 2.75rem;
     padding: 0.35rem 0;
-    background: none;
     border: 0;
+    background: none;
     color: var(--farbe-akzent);
     font: inherit;
     font-size: var(--text-klein);
+    font-weight: 700;
     text-decoration: underline;
-    text-underline-offset: 0.15em;
+    text-underline-offset: 0.2em;
     cursor: pointer;
   }
 
@@ -221,12 +223,14 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
 
   .bereich-zeile input[type='range'] {
     width: 100%;
+    height: 2.25rem;
     accent-color: var(--farbe-akzent);
   }
 
   .bereich-anzeige {
-    font-size: var(--text-klein);
+    margin: 0;
     color: var(--farbe-text-leise);
+    font-size: var(--text-klein);
   }
 
   /* ---- Kopfzeile mit aktiven Filtern ---- */
@@ -237,59 +241,33 @@ const zeigen = facetten.some((f) => f.art !== 'schalter');
     align-items: center;
     gap: var(--abstand-2);
     margin-bottom: var(--abstand-3);
-    font-family: var(--schrift-ui);
     font-size: var(--text-klein);
   }
 
   .filter-marke {
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
-    padding: 0.3rem 0.6rem;
-    border: 1px solid var(--farbe-rand-kraeftig);
+    gap: 0.6em;
+    min-height: 2.75rem;
+    padding: 0.3rem 1rem;
+    border: 0;
     border-radius: 999px;
-    background: var(--farbe-flaeche);
+    background: var(--farbe-sonne);
     color: var(--farbe-text);
     font: inherit;
     font-size: var(--text-klein);
+    font-weight: 700;
     cursor: pointer;
-    transition: border-color var(--uebergang);
   }
 
   .filter-marke:hover {
-    border-color: var(--farbe-akzent);
-  }
-
-  .filter-marke .weg {
-    color: var(--farbe-text-leise);
-  }
-
-  .filter-zuruecksetzen {
-    padding: 0.3rem 0;
-    background: none;
-    border: 0;
-    color: var(--farbe-akzent);
-    font: inherit;
-    font-size: var(--text-klein);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
-    cursor: pointer;
+    background: var(--farbe-hervorhebung);
   }
 
   .filter-leer {
+    margin: 0;
     padding: var(--abstand-4);
-    background: var(--farbe-flaeche-leise);
-    border: 1px dashed var(--farbe-rand-kraeftig);
     border-radius: var(--radius);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  /* Auf breiten Displays steht das Panel offen und wirkt wie eine Spalte. */
-  @media (min-width: 48rem) {
-    .filter-kopf {
-      font-size: var(--text-normal);
-    }
+    background: var(--farbe-flaeche-leise);
   }
 </style>

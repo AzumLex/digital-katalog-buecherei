@@ -10,7 +10,8 @@
  * Läuft im Build (Facetten vorberechnen) und im Browser (filtern, zählen) — deshalb
  * ohne jeden Zugriff auf die Katalogdaten.
  */
-import { falteGrundform, zerlegeInWorte } from './suchoptionen.ts';
+import type { MedienStatus } from './daten.ts';
+import { alsIsbnAnfrage, falteGrundform, zerlegeInWorte } from './suchoptionen.ts';
 import type { Sortierbar } from './sortierung.ts';
 
 /** Zeitfenster für „Neu im Bestand", gerechnet ab dem Aufnahmedatum. */
@@ -52,6 +53,8 @@ export interface Listeneintrag extends Sortierbar {
   spieler_min?: number;
   spieler_max?: number;
   spieldauer_min?: number;
+  /** Nur gesetzt, wenn der Titel nicht verfügbar ist. */
+  status?: MedienStatus;
   /** Vorgefaltete Wörter inklusive Kompositateile, für die Textsuche in der Liste. */
   suchbar?: string;
 }
@@ -368,6 +371,10 @@ function passtText(eintrag: Listeneintrag, begriffe: string[]): boolean {
 }
 
 export function textBegriffe(text: string): string[] {
+  // Eine ISBN mit Bindestrichen zerfiele sonst in Zahlenbrocken.
+  const isbn = alsIsbnAnfrage(text);
+  if (isbn) return [isbn];
+
   return zerlegeInWorte(text).map(falteGrundform).filter((b) => b.length > 0);
 }
 

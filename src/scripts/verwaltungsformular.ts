@@ -10,7 +10,13 @@
  * nichts. Angemeldet ist der Browser über das Sitzungscookie, und ob die Anmeldung noch
  * gilt, entscheidet der Schutzwall auf dem Server bei jeder einzelnen Anfrage.
  */
-import { FELDER, ausFormularwerten, passt, zuFormularwert } from '../lib/formular.ts';
+import {
+  FELDER,
+  UEBLICHES_MEDIUM,
+  ausFormularwerten,
+  passt,
+  zuFormularwert,
+} from '../lib/formular.ts';
 import { kennungsvorschlag } from '../lib/kennung.ts';
 import { fehlerzeilen, merkeMeldung, zeigeGemerkteMeldung, zeigeMeldung } from './meldung.ts';
 
@@ -28,7 +34,8 @@ export function starteFormular(): void {
   if (!formular) return;
 
   const balken = document.querySelector<HTMLElement>('#meldung');
-  const knopf = formular.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const knoepfe = [...formular.querySelectorAll<HTMLButtonElement>('button[type="submit"]')];
+  const weitere = formular.querySelector<HTMLDetailsElement>('#weitere-angaben');
   const alleFelder = formular.querySelector<HTMLInputElement>('#alle-felder');
 
   const modus = formular.dataset.modus === 'bearbeiten' ? 'bearbeiten' : 'neu';
@@ -67,6 +74,100 @@ export function starteFormular(): void {
 
       bereich.hidden = !(alles || wertVon(feld.name) !== '' || passt(feld, sparte, medium));
     }
+
+    zeichneGenres();
+    zaehleWeitere();
+  }
+
+  /** Sagt an der zugeklappten Überschrift, wie viel dahinter schon ausgefüllt ist. */
+  function zaehleWeitere(): void {
+    const anzeige = document.querySelector<HTMLElement>('#weitere-zahl');
+    if (!anzeige) return;
+
+    const anzahl = FELDER.filter((feld) => !feld.wichtig && wertVon(feld.name) !== '').length;
+    anzeige.textContent = anzahl > 0 ? `${anzahl} ausgefüllt` : '';
+  }
+
+  // Ein Pflichtfeld in einem zugeklappten Bereich kann der Browser nicht anspringen — er
+  // bricht das Speichern dann stumm ab. Also aufklappen, bevor er es versucht.
+  formular.addEventListener(
+    'invalid',
+    (ereignis) => {
+      (ereignis.target as HTMLElement).closest('details')?.setAttribute('open', '');
+    },
+    true,
+  );
+
+  /* -------------------------------------------------- *
+   * Genres zum Antippen
+   * -------------------------------------------------- */
+
+  /**
+   * Die Schaltflächen schreiben in das gewöhnliche Textfeld `genres`. Das Feld bleibt die
+   * eine Wahrheit: Was von Hand darin steht, zählt genauso, und gespeichert wird nur es.
+   */
+  const gewaehlteGenres = (): string[] =>
+    wertVon('genres')
+      .split(',')
+      .map((genre) => genre.trim())
+      .filter(Boolean);
+
+  function zeichneGenres(): void {
+    const sparte = wertVon('sparte');
+    const gewaehlt = new Set(gewaehlteGenres());
+
+    for (const gruppe of formular!.querySelectorAll<HTMLElement>('.genrewahl')) {
+      gruppe.hidden = gruppe.dataset.sparte !== sparte;
+      for (const chip of gruppe.querySelectorAll<HTMLButtonElement>('button')) {
+        chip.setAttribute('aria-pressed', String(gewaehlt.has(chip.dataset.genre ?? '')));
+      }
+    }
+  }
+
+  for (const chip of formular.querySelectorAll<HTMLButtonElement>('.genrewahl button')) {
+    chip.addEventListener('click', () => {
+      const feld = eingabe('genres');
+      const genre = chip.dataset.genre;
+      if (!feld || !genre) return;
+
+      const bisher = gewaehlteGenres();
+      feld.value = (
+        bisher.includes(genre) ? bisher.filter((g) => g !== genre) : [...bisher, genre]
+      ).join(', ');
+      zeichneGenres();
+    });
+  }
+  eingabe('genres')?.addEventListener('input', zeichneGenres);
+
+  /* -------------------------------------------------- *
+   * Felder, die sich aus anderen ergeben
+   * -------------------------------------------------- */
+
+  /** Die Medienform folgt der Sparte, bis jemand sie selbst anders gewählt hat. */
+  let letztesMedium: string = UEBLICHES_MEDIUM[wertVon('sparte') as keyof typeof UEBLICHES_MEDIUM];
+  eingabe('sparte')?.addEventListener('change', () => {
+    const feld = eingabe('medium');
+    const ueblich = UEBLICHES_MEDIUM[wertVon('sparte') as keyof typeof UEBLICHES_MEDIUM];
+    if (modus !== 'neu' || !feld || !ueblich || feld.value !== letztesMedium) return;
+    feld.value = ueblich;
+    letztesMedium = ueblich;
+  });
+
+  /**
+   * „Alex“ und „Beer“ ergeben „Alex Beer“ — das muss niemand ein drittes Mal eintippen.
+   * Steht dort schon etwas Eigenes („J. R. R. Tolkien“), bleibt es stehen.
+   */
+  const zusammengesetzt = (): string =>
+    [wertVon('autor_vorname'), wertVon('autor_nachname')].filter(Boolean).join(' ');
+  let letzterName = zusammengesetzt();
+  for (const name of ['autor_vorname', 'autor_nachname']) {
+    eingabe(name)?.addEventListener('change', () => {
+      const feld = eingabe('autor');
+      const neu = zusammengesetzt();
+      if (feld && (feld.value.trim() === '' || feld.value.trim() === letzterName)) feld.value = neu;
+      letzterName = neu;
+      zaehleWeitere();
+    });
   }
 
   eingabe('sparte')?.addEventListener('change', aktualisiereSichtbarkeit);
@@ -109,7 +210,8 @@ export function starteFormular(): void {
    * sonst in ein „Bitte neu laden“, obwohl niemand etwas falsch gemacht hat.
    */
   async function sende(adresse: string, angaben: RequestInit, weiter: (id: string) => string) {
-    if (knopf) {
+    const gedrueckt = knoepfe.map((knopf) => knopf.textContent);
+    for (const knopf of knoepfe) {
       knopf.disabled = true;
       knopf.textContent = 'Wird gespeichert …';
     }
@@ -145,10 +247,10 @@ export function starteFormular(): void {
         );
       }
     } finally {
-      if (knopf) {
+      knoepfe.forEach((knopf, i) => {
         knopf.disabled = false;
-        knopf.textContent = 'Speichern';
-      }
+        knopf.textContent = gedrueckt[i];
+      });
     }
   }
 
@@ -161,7 +263,12 @@ export function starteFormular(): void {
       void sende(
         '/api/medien/',
         { method: 'POST', body: JSON.stringify({ medium }) },
-        (id) => `/verwaltung/bearbeiten/${encodeURIComponent(id)}/`,
+        // „Speichern und nächstes erfassen“ führt zurück auf ein leeres Formular derselben
+        // Sparte — wer einen Stapel Romane vor sich hat, wählt sie einmal und nicht zwanzigmal.
+        (id) =>
+          (ereignis.submitter as HTMLButtonElement | null)?.value === 'naechstes'
+            ? `/verwaltung/neu/?sparte=${encodeURIComponent(wertVon('sparte'))}`
+            : `/verwaltung/bearbeiten/${encodeURIComponent(id)}/`,
       );
       return;
     }
@@ -211,6 +318,8 @@ export function starteFormular(): void {
     }
 
     hinweis.textContent = text;
+    // Die Kennung liegt unter „Weitere Angaben“ — zugeklappt sähe die Warnung niemand.
+    if (weitere) weitere.open = true;
   }
 
   /**
@@ -242,6 +351,10 @@ export function starteFormular(): void {
         gefunden: boolean;
         medium?: { titel: string };
       };
+
+      // Während der Anfrage kann der Vorschlag weitergewachsen sein. Eine Auskunft über
+      // die vorige Kennung stünde dann als Warnung neben einer, die frei ist.
+      if (wertVon('id') !== id) return;
 
       if (daten.gefunden && daten.medium) {
         zeigeKennungshinweis(
@@ -303,37 +416,60 @@ export function starteFormular(): void {
    * -------------------------------------------------- */
 
   /**
-   * Füllt das Kennungsfeld, solange es leer ist.
+   * Der zuletzt selbst eingetragene Vorschlag — daran ist zu erkennen, ob das Feld noch
+   * uns gehört oder schon jemand etwas Eigenes hineingeschrieben hat.
+   */
+  let letzterVorschlag = '';
+
+  /**
+   * Füllt das Kennungsfeld und hält es aktuell, bis jemand selbst etwas einträgt.
    *
    * Vorgeschlagen wird mit **derselben** Funktion, die auch die Serverroute benutzt
    * (`kennungsvorschlag` aus `kennung.ts`) — die Regel steht dort und nirgends sonst. Was
    * der Browser nicht wissen kann, ist die Liste der schon vergebenen Kennungen; dafür
    * läuft anschließend `pruefeKennung()`, das genau danach fragt.
    *
-   * Nur solange das Feld leer ist: Wer selbst etwas einträgt, soll es nicht beim nächsten
-   * Tastendruck im Titel überschrieben bekommen.
+   * **Der Vorschlag wächst mit.** Im Formular steht der Titel vor dem Nachnamen und der
+   * ISBN. Bliebe es beim ersten Vorschlag, hieße jedes von Hand eingetragene Buch nur nach
+   * seinem Titel — und eine gespeicherte Kennung lässt sich nicht mehr ändern. Was jemand
+   * selbst eingetippt hat, bleibt dagegen stehen; wer das Feld leert, bekommt wieder einen
+   * Vorschlag.
    */
   function schlageKennungVor(): void {
     const feld = eingabe('id');
-    if (!feld || feld.value.trim() !== '') return;
+    if (!feld) return;
+
+    const bisher = feld.value.trim();
+    if (bisher !== '' && bisher !== letzterVorschlag) return;
 
     // Ohne Titel käme nur das Sparten-Kürzel heraus — das ist keine Kennung, sondern der
     // Anfang einer.
-    if (!wertVon('titel')) return;
+    // Ein früherer Vorschlag gehörte dann zu einem anderen Buch.
+    if (!wertVon('titel')) {
+      feld.value = '';
+      letzterVorschlag = '';
+      return;
+    }
 
-    feld.value = kennungsvorschlag({
+    const vorschlag = kennungsvorschlag({
       sparte: wertVon('sparte') as never,
       titel: wertVon('titel'),
-      autor_nachname: wertVon('autor_nachname'),
-      reihe: wertVon('reihe'),
-      isbn: wertVon('isbn'),
+      // Leer heißt „nicht angegeben“ und nicht „heißt leer“: Nur bei `undefined` rückt die
+      // Reihe an die Stelle des Autors, so wie bei den Tonies.
+      autor_nachname: wertVon('autor_nachname') || undefined,
+      reihe: wertVon('reihe') || undefined,
+      isbn: wertVon('isbn') || undefined,
     });
+    if (vorschlag === bisher) return;
+
+    feld.value = vorschlag;
+    letzterVorschlag = vorschlag;
 
     void pruefeKennung();
   }
 
   if (modus === 'neu') {
-    for (const name of ['sparte', 'titel', 'autor_nachname', 'reihe']) {
+    for (const name of ['sparte', 'titel', 'autor_nachname', 'reihe', 'isbn']) {
       eingabe(name)?.addEventListener('change', schlageKennungVor);
     }
   }
@@ -356,26 +492,47 @@ export function starteFormular(): void {
   }
 
   /**
+   * Nimmt zurück, was der vorige Abruf eingetragen hat und seither niemand geändert hat.
+   *
+   * Beim Scannen liegt das nächste Buch schneller vor der Kamera, als jemand nachdenkt. Ohne
+   * diesen Schritt stünden Titel und Autor des vorigen Buches neben der neuen ISBN.
+   */
+  const geholt = new Map<string, string>();
+  function nimmAbrufZurueck(): void {
+    for (const feld of FELDER) {
+      const ziel = eingabe(feld.name);
+      if (ziel && geholt.has(feld.name) && ziel.value.trim() === geholt.get(feld.name)) {
+        ziel.value = feld.vorgabe ?? '';
+      }
+    }
+    geholt.clear();
+  }
+
+  /**
    * Trägt geholte Angaben in das Formular ein — **nur in leere Felder**.
    *
    * Was jemand schon eingetippt hat, bleibt stehen: Der Abruf ist ein Vorschlag, und ein
-   * Vorschlag überschreibt keine Arbeit. Wer die geholte Fassung doch will, leert das Feld
-   * und holt noch einmal. Gezählt wird mit, damit die Meldung sagen kann, was geschehen
-   * ist — ein Abruf, der sichtbar nichts tut, sieht aus wie ein Fehler.
+   * Vorschlag überschreibt keine Arbeit. Eine Vorbelegung wie die Sprache „de“ ist keine
+   * Arbeit und weicht. Gezählt wird mit, damit die Meldung sagen kann, was geschehen ist —
+   * ein Abruf, der sichtbar nichts tut, sieht aus wie ein Fehler.
    */
   function fuelleFormular(angaben: Record<string, unknown>): number {
     let gefuellt = 0;
+    nimmAbrufZurueck();
 
     for (const feld of FELDER) {
       const wert = zuFormularwert(angaben[feld.name]);
       if (wert === '') continue;
 
       const ziel = eingabe(feld.name);
-      if (!ziel || ziel.value.trim() !== '') continue;
+      const bisher = ziel?.value.trim() ?? '';
+      if (!ziel || wert === bisher || (bisher !== '' && bisher !== feld.vorgabe)) continue;
 
       ziel.value = wert;
+      geholt.set(feld.name, wert);
       gefuellt++;
     }
+    letzterName = zusammengesetzt();
 
     // Ein gefülltes Feld darf nicht ausgeblendet bleiben — sonst ginge die Angabe beim
     // Speichern wieder verloren. Genau darauf sieht `aktualisiereSichtbarkeit`.
@@ -419,6 +576,7 @@ export function starteFormular(): void {
 
       const antwort = await fetch(adresse);
       const daten = (await antwort.json().catch(() => null)) as {
+        isbn?: string;
         meldung?: string;
         medium?: Record<string, unknown>;
         kennung?: string;
@@ -440,6 +598,8 @@ export function starteFormular(): void {
       }
 
       if (!daten?.medium) {
+        // Die Nummer selbst stimmt ja — wenigstens die muss niemand noch einmal abtippen.
+        if (daten?.isbn) fuelleFormular({ isbn: daten.isbn });
         zeigeIsbnHinweis(daten?.meldung ?? '', 'schlecht');
         return;
       }
@@ -449,17 +609,21 @@ export function starteFormular(): void {
       // Die Kennung kommt von der Route und nicht aus `schlageKennungVor`: Nur sie kennt
       // die vergebenen Kennungen und kann bei einer Kollision `-2` anhängen.
       const kennungsfeld = eingabe('id');
-      if (daten.kennung && kennungsfeld && kennungsfeld.value.trim() === '') {
+      // Übernommen wird sie nur als Fortsetzung des eigenen Vorschlags: Weicht sie sonst
+      // ab, stand im Formular schon ein anderer Titel oder Autor, und der gilt.
+      if (
+        daten.kennung &&
+        kennungsfeld &&
+        kennungsfeld.value === letzterVorschlag &&
+        daten.kennung.startsWith(`${letzterVorschlag}-`)
+      ) {
         kennungsfeld.value = daten.kennung;
+        letzterVorschlag = daten.kennung;
         void pruefeKennung();
       }
 
       zeigeIsbnHinweis(
-        `${daten.meldung ?? ''} ${
-          gefuellt === 0
-            ? 'Ausgefüllt wurde nichts — die Felder waren schon belegt.'
-            : `Ausgefüllt wurden ${gefuellt} leere Felder.`
-        }`,
+        `${daten.meldung ?? ''}${gefuellt === 0 ? ' Unten war schon alles ausgefüllt.' : ''}`,
         'gut',
       );
     } catch {
@@ -470,7 +634,7 @@ export function starteFormular(): void {
       );
     } finally {
       holknopf.disabled = false;
-      holknopf.textContent = 'Daten holen';
+      holknopf.textContent = 'Buch suchen';
     }
   }
 
@@ -486,10 +650,49 @@ export function starteFormular(): void {
     void holeIsbnAngaben();
   });
 
+  /* ---- Mit der Kamera ---- */
+
+  const scanknopf = document.querySelector<HTMLButtonElement>('#scannen');
+  const scanfenster = document.querySelector<HTMLDialogElement>('#scanfenster');
+
+  // Die Kamera gibt es nur über eine gesicherte Verbindung. Ohne sie bliebe der Knopf ein
+  // Versprechen, das nichts hält — er erscheint deshalb erst hier.
+  const kamera = navigator.mediaDevices as MediaDevices | undefined;
+  if (scanknopf && scanfenster && kamera) {
+    scanknopf.hidden = false;
+    scanfenster
+      .querySelector('[data-rolle="schliessen"]')
+      ?.addEventListener('click', () => scanfenster.close());
+
+    scanknopf.addEventListener('click', async () => {
+      scanknopf.disabled = true;
+      try {
+        const { scanneIsbn } = await import('./strichcode.ts');
+        const isbn = await scanneIsbn(scanfenster);
+        if (isbn && isbnFeld) {
+          isbnFeld.value = isbn;
+          await holeIsbnAngaben();
+        }
+      } catch (fehler) {
+        console.error(fehler);
+        zeigeIsbnHinweis(
+          'Der Strichcode-Leser ließ sich nicht starten. Bitte die ISBN eintippen.',
+          'schlecht',
+        );
+      } finally {
+        scanknopf.disabled = false;
+      }
+    });
+  }
+
   /* -------------------------------------------------- *
    * Beim Laden
    * -------------------------------------------------- */
 
   zeigeGemerkteMeldung(balken);
   aktualisiereSichtbarkeit();
+
+  // Am Rechner gleich losschreiben (oder einen Handscanner benutzen — der tippt nur). Am
+  // Handy ginge dadurch ungefragt die Tastatur auf.
+  if (modus === 'neu' && window.matchMedia('(pointer: fine)').matches) isbnFeld?.focus();
 }

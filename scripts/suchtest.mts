@@ -142,5 +142,18 @@ console.log('\n=== 13. Sparten für die Gruppierung liegen bei ===');
 ok(daten.sparten.length === 7, `${daten.sparten.length} Sparten mitgeliefert`);
 ok(daten.sparten[0]!.sparte === 'romane', 'in Katalogreihenfolge');
 
+console.log('\n=== 14. ISBN ===');
+for (const q of ['9783809026761', '978-3-8090-2676-1', 'ISBN 978 3 8090 2676 1', '3-8090-2676-X', '978-3-8090-2676']) {
+  const r = suche(index, q);
+  ok(r.length === 1 && r[0]!.id === 'rom-beer-die-rote-frau-6761', `„${q}" → Die rote Frau (${r.length} Treffer)`);
+}
+ok(
+  suche(index, '978-3-85218-275-9')[0]?.id === 'rom-komarek-polt-muss-weinen-2751',
+  'ein zehnstellig erfasster Titel ist auch dreizehnstellig zu finden',
+);
+ok(suche(index, '9783809026762').length === 0, 'eine Ziffer daneben findet kein anderes Buch');
+ok(vorschlag(index, '9783809026762').length === 0, 'und zu einer ISBN gibt es kein „Meinten Sie"');
+ok(!suche(index, '1984').some((t) => t.terms.some((b) => b.startsWith('978'))), '„1984" bleibt eine Textsuche');
+
 console.log(fehler ? `\n>>> ${fehler} FEHLSCHLÄGE` : '\n>>> ALLE SUCHPRÜFUNGEN BESTANDEN');
 process.exitCode = fehler ? 1 : 0;

@@ -80,136 +80,65 @@ const titel = fund ? `${fund.medium.titel} bearbeiten · Verwaltung` : 'Nicht ge
       <>
         <div class="kopf">
           <h1 class="ueberschrift">{fund.medium.titel}</h1>
-          <a class="ansehen" href={titelPfad(fund.medium.id)}>
+          <a href={titelPfad(fund.medium.id)}>
             Im Katalog ansehen
           </a>
         </div>
 
         <p class="stand">
-          {bezeichnung} · Kennung <code>{fund.medium.id}</code>
+          {bezeichnung}
         </p>
 
         <Medienformular medium={fund.medium} fassung={fund.fassung} />
 
-        <section class="loeschen" aria-labelledby="loeschen-titel">
-          <h2 id="loeschen-titel" class="abschnitt">Diesen Eintrag löschen</h2>
+        <details class="karte loeschen">
+          <summary>Dieses Buch gibt es nicht mehr?</summary>
 
           <p>
-            <strong>Buch aussortiert, verkauft oder verschenkt?</strong> Dann bitte
-            <em>nicht</em> löschen. Setzen Sie oben den <strong>Status</strong> auf
-            „ausgeschieden“ und speichern Sie. Der Titel bleibt dann im Katalog sichtbar —
-            mit dem Vermerk, dass er nicht mehr da ist.
+            <strong>Aussortiert, verkauft oder verschenkt:</strong> Stellen Sie oben den Status
+            auf „ausgeschieden“ und speichern Sie. Der Titel bleibt mit diesem Vermerk im
+            Katalog.
           </p>
 
           <p>
-            <strong>Löschen ist für Einträge gedacht, die aus Versehen entstanden sind</strong>
-            — doppelt angelegt, falsch eingetippt, gar nie vorhanden gewesen. Der Eintrag
-            wandert in den <a href="/verwaltung/papierkorb/">Papierkorb</a> und lässt sich dort
-            jederzeit zurückholen. Verloren geht nichts.
+            <strong>Aus Versehen angelegt:</strong> Legen Sie den Eintrag in den
+            <a href="/verwaltung/papierkorb/">Papierkorb</a>. Von dort lässt er sich jederzeit
+            zurückholen.
           </p>
 
-          <button type="button" id="loeschen">In den Papierkorb legen</button>
-        </section>
+          <button type="button" id="loeschen" class="knopf leise">In den Papierkorb legen</button>
+        </details>
       </>
     )
   }
 </Grundgeruest>
 
 <style>
-  .brotkrumen {
-    margin-bottom: var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
   .kopf {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--abstand-3);
+    gap: 0 var(--abstand-3);
   }
 
-  .ueberschrift {
+  .kopf .ueberschrift {
     margin: 0;
-    font-size: var(--text-titel);
-  }
-
-  .ansehen {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
   }
 
   .stand {
-    margin: var(--abstand-2) 0 var(--abstand-5);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+    margin: var(--abstand-1) 0 var(--abstand-4);
     color: var(--farbe-text-leise);
   }
 
-  code {
-    font-family: var(--schrift-zahl);
-    font-size: 0.9em;
-  }
-
-  .abschnitt {
-    margin: 0 0 var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
-  }
-
-  /* Der Löschbereich ist abgesetzt und nicht rot: Er ist keine Warnung, sondern eine
-     Entscheidung mit zwei Möglichkeiten — und die falsche davon ist das Löschen. */
+  /* Zugeklappt und nicht rot: Es ist keine Warnung, sondern eine Entscheidung mit zwei
+     Möglichkeiten — und die falsche davon ist meist das Löschen. */
   .loeschen {
-    max-width: var(--breite-text);
-    margin-top: var(--abstand-5);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche-leise);
+    max-width: 44rem;
   }
 
-  .loeschen p {
-    margin: 0 0 var(--abstand-3);
-    font-size: var(--text-klein);
-    font-family: var(--schrift-ui);
-  }
-
-  button {
-    padding: var(--abstand-2) var(--abstand-4);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+  .loeschen summary {
+    font-weight: 700;
     cursor: pointer;
-    transition: background-color var(--uebergang);
-  }
-
-  button:hover {
-    background: var(--farbe-akzent-leise);
-  }
-
-  button[disabled] {
-    opacity: 0.6;
-    cursor: progress;
-  }
-
-  .fehler {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
   }
 </style>

@@ -19,36 +19,27 @@ interface Props {
 }
 
 const { sparte, aktuell, neuVerfuegbar } = Astro.props;
+const moeglich = SORTIERUNGEN.filter((sortierung) => sortierung !== 'neu' || neuVerfuegbar);
 ---
 
 <nav class="sortierwahl" aria-label="Sortierung">
   <span class="label">Sortieren nach</span>
   <ul class="liste">
     {
-      SORTIERUNGEN.map((sortierung) => {
+      moeglich.map((sortierung) => {
         const istAktuell = sortierung === aktuell;
-        const abgeschaltet = sortierung === 'neu' && !neuVerfuegbar;
 
         return (
           <li>
-            {abgeschaltet ? (
-              <span
-                class="knopf abgeschaltet"
-                title="Möglich, sobald bei Neuzugängen ein Aufnahmedatum gepflegt wird"
-              >
-                {SORTIER_TEXTE[sortierung].kurz}
-              </span>
-            ) : (
-              <a
-                class:list={['knopf', { aktiv: istAktuell }]}
-                href={spartenPfad(sparte, sortierung)}
-                aria-current={istAktuell ? 'true' : undefined}
-                data-sortierung={sortierung}
-              >
-                {SORTIER_TEXTE[sortierung].kurz}
-                <span class="nur-vorlesen"> — {SORTIER_TEXTE[sortierung].lang}</span>
-              </a>
-            )}
+          <a
+            class:list={['wahl', { aktiv: istAktuell }]}
+            href={spartenPfad(sparte, sortierung)}
+            aria-current={istAktuell ? 'true' : undefined}
+            data-sortierung={sortierung}
+          >
+            {SORTIER_TEXTE[sortierung].kurz}
+            <span class="nur-vorlesen"> — {SORTIER_TEXTE[sortierung].lang}</span>
+          </a>
           </li>
         );
       })
@@ -60,14 +51,9 @@ const { sparte, aktuell, neuVerfuegbar } = Astro.props;
   .sortierwahl {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--abstand-2) var(--abstand-3);
-    font-family: var(--schrift-ui);
-  }
-
-  .label {
     font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
   }
 
   .liste {
@@ -79,38 +65,26 @@ const { sparte, aktuell, neuVerfuegbar } = Astro.props;
     list-style: none;
   }
 
-  .knopf {
-    display: inline-block;
-    /* Mindestens fingerbreit — die Liste wird am Regal mit dem Handy bedient. */
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--farbe-rand);
-    border-radius: var(--radius);
+  .wahl {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.3rem 1.1rem;
+    border: 2px solid var(--farbe-rand);
+    border-radius: 999px;
     background: var(--farbe-flaeche);
-    color: var(--farbe-text-leise);
-    font-size: var(--text-klein);
+    color: var(--farbe-text);
     text-decoration: none;
-    transition:
-      border-color var(--uebergang),
-      background-color var(--uebergang),
-      color var(--uebergang);
+    transition: border-color var(--uebergang);
   }
 
-  a.knopf:hover {
+  .wahl:hover {
     border-color: var(--farbe-akzent);
-    color: var(--farbe-akzent);
   }
 
-  .knopf.aktiv {
-    border-color: var(--farbe-akzent);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-weight: 600;
-  }
-
-  .knopf.abgeschaltet {
-    background: transparent;
-    border-style: dashed;
-    color: var(--farbe-rand-kraeftig);
-    cursor: not-allowed;
+  .wahl.aktiv {
+    border-color: var(--farbe-sonne);
+    background: var(--farbe-sonne);
+    font-weight: 700;
   }
 </style>

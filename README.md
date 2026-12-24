@@ -18,7 +18,7 @@ Export und Änderungsprotokoll. Sie ist der einzige Teil des Projekts, der auf e
 läuft; der Katalog selbst bleibt eine Sammlung fertiger Dateien. Die Anleitung dazu steht
 weiter unten unter „Anleitung für die Bücherei".
 
-Eine frisch aufgerufene Seite wiegt **3,5 bis 12 KB** (brotli). Such- und Filterdaten
+Eine Katalogseite ist klein, dazu kommen einmalig die Schriften. Such- und Filterdaten
 werden erst geholt, wenn jemand sie wirklich braucht.
 
 ---
@@ -56,7 +56,7 @@ npm run dev       # startet http://localhost:4321
 
 | Adresse | Was dort steht |
 |---|---|
-| `/` | Suchfeld, Sparten als Kacheln, „Neu im Bestand" |
+| `/` | Suchfeld, Bücherregal mit echten Titeln, je Sparte die häufigsten Genres, „Neu im Regal", sobald es Neuzugänge mit Datum gibt |
 | `/sparte/romane/` | Liste einer Sparte, Standardsortierung, Seite 1 |
 | `/sparte/romane/seite-2/` | zweite Seite derselben Liste |
 | `/sparte/romane/titel/` | dieselbe Liste, nach Titel sortiert |
@@ -98,7 +98,8 @@ beim nächsten Build von allein — dasselbe gilt für „Neu im Bestand" auf de
 
 ### Was auf der Detailseite steht
 
-Alle vorhandenen Felder, gruppiert in **Inhalt**, **Ausgabe** und **In der Bücherei**.
+Links ein gezeichneter Umschlag, daneben Titel, Autor, Reihe und alles, was beim Aussuchen
+hilft. Verlag, ISBN und der Rest der Ausgabe liegen zugeklappt darunter.
 Fehlende Felder erzeugen keine Zeile — kein „unbekannt", kein Gedankenstrich. Als fehlend
 gilt auch der leere Text, weil `standort` und `signatur` überall als `""` in den Daten
 stehen.
@@ -110,9 +111,12 @@ Bei Tonies steht die **Figur** unmittelbar unter dem Titel, hervorgehoben — Ki
 im Regal den gelben Löwen, nicht den Titel. Sie erscheint auch in der Listenansicht.
 
 Gehört ein Titel zu einer Reihe mit mehreren Bänden, stehen unten alle Bände in
-Lesereihenfolge; der gerade geöffnete ist markiert und nicht verlinkt. Darunter führt
-„weitere Titel von …" an die Stelle der Sparten-Liste, an der der Block dieses Autors
+Lesereihenfolge; der gerade geöffnete ist markiert. Der Knopf
+„Mehr von …" führt an die Stelle der Sparten-Liste, an der der Block dieses Autors
 beginnt.
+
+**Ist ein Titel nicht verfügbar** (ausgeliehen, vermisst oder ausgeschieden), steht das auch in
+der Listenzeile und in der Trefferliste. „Verfügbar" wird dort nicht eigens erwähnt.
 
 ### Die Filter
 
@@ -154,8 +158,8 @@ Autoren und 122 Reihen). Lange Listen zeigen zunächst die zwölf häufigsten We
   der Zurück-Knopf nimmt Filter einzeln wieder zurück.
 - **„Alle Filter zurücksetzen"** steht über der Liste, sobald ein Filter aktiv ist,
   daneben jeder aktive Filter als einzeln abwählbare Schaltfläche.
-- **Auf dem Handy** ist das Panel zugeklappt und zeigt nur die Zahl der aktiven Filter; ab
-  48 rem steht es offen.
+- **Ab 64 rem Breite** steht das Panel offen neben der Liste. Darunter liegt es zugeklappt
+  über ihr und zeigt nur die Zahl der aktiven Filter.
 - **Sortierung bleibt erhalten:** Ein Wechsel der Sortierung nimmt die Filter mit.
 - **Filter und Suche sind kombinierbar** — im Panel steht ein Suchfeld für diese Sparte.
 
@@ -181,7 +185,8 @@ jemand das Suchfeld anfasst. **Die Seite schickt keine einzige Anfrage nach auß
 Suchverlauf, keine Zählpixel, keine fremden Server.
 
 Durchsucht werden, absteigend gewichtet: Titel, Autor, Reihe, Untertitel, Verlag, Genre,
-Figur. Getippt wird ab dem zweiten Zeichen, gesucht 150 ms nach dem letzten Tastendruck.
+Figur. Eine **ISBN** wird als solche erkannt und in jeder Schreibweise gefunden, mit und ohne
+Bindestriche, zehn- wie dreizehnstellig; unscharf gesucht wird dabei nicht. Getippt wird ab dem zweiten Zeichen, gesucht 150 ms nach dem letzten Tastendruck.
 Treffer erscheinen nach Sparte gruppiert mit Trefferzahl, der Suchbegriff ist im Treffer
 hervorgehoben, und die Anfrage steht in der Adresse (`/?q=krimi`) — Trefferlisten lassen
 sich also verlinken, und der Zurück-Knopf führt aus einem Titel wieder auf die Liste.
@@ -228,11 +233,18 @@ im Browser läuft.
 
 ### Gestaltung
 
+Hell, freundlich, große Schrift: Die meisten Besucher lesen gern und sind nicht mehr zwanzig.
 Farben, Schriften und Abstände stehen als Custom Properties in `src/styles/global.css` —
 wer das Aussehen ändern will, ändert dort die Werte, nicht die einzelnen Komponenten.
-Dunkelmodus über `prefers-color-scheme`, mobil-zuerst aufgebaut, keine Bilder, keine
-Icon-Bibliothek, keine Animationen außer kurzen Farbübergängen (die bei
-`prefers-reduced-motion` entfallen).
+Einen Dunkelmodus gibt es absichtlich nicht; er schaltete sich auf manchen Geräten von selbst
+ein. Bewegung gibt es wenig — Bücher rutschen ins Regal, die Katze wedelt —, und wer im Gerät
+„Bewegung reduzieren" eingestellt hat, sieht alles still.
+
+**Umschläge:** Titelbilder sind im Bestand nicht vorhanden. `src/lib/umschlag.ts` zeichnet
+stattdessen zu jedem Titel einen Umschlag: das Bildchen aus dem Genre (`public/motive.svg`),
+die Farbe aus der Kennung. Ein neues Genre bekommt dort mit einer Zeile sein eigenes Bild.
+
+**Schriften:** Bree Serif und Andika, beide über `@fontsource` vom eigenen Server.
 
 ---
 
@@ -264,15 +276,16 @@ bis Sie sich abmelden.
 
 ### Ein Buch hinzufügen
 
-1. **„Neuer Titel"** anklicken.
-2. **Die ISBN eintippen** (die Zahl unter dem Strichcode) und **„Daten holen"** drücken.
+1. **„Neues Buch erfassen"** anklicken.
+2. **„Mit der Kamera scannen"** drücken und den Strichcode auf der Buchrückseite in den Rahmen
+   halten. Oder die ISBN eintippen und **„Buch suchen"** drücken.
    Titel, Autor, Verlag, Jahr und Seitenzahl füllen sich von selbst.
-   *Keine ISBN, oder nichts gefunden?* Dann tragen Sie die Angaben von Hand ein. Pflicht sind
-   nur **Sparte**, **Art des Mediums** und **Titel**.
-3. **Durchsehen und berichtigen.** Die geholten Angaben sind Vorschläge, keine Wahrheit.
+   *Keine ISBN, oder nichts gefunden?* Dann tragen Sie die Angaben von Hand ein. Nötig ist
+   nur der **Titel**.
+3. **Genre antippen**, den Rest kurz durchsehen und berichtigen.
 4. **Was Sie nicht wissen, lassen Sie leer.** Der Katalog zeigt einfach nichts an, wo nichts
    steht — schreiben Sie bitte nichts wie „unbekannt" oder „-" hinein.
-5. **„Speichern"**. Nach ein bis zwei Minuten steht der Titel im öffentlichen Katalog.
+5. **„Speichern und nächstes erfassen"** — oder nur „Speichern", wenn es das letzte war. Nach ein bis zwei Minuten steht der Titel im öffentlichen Katalog.
    Sie müssen nichts weiter tun.
 
 > **Sie haben das Buch schon?** Legen Sie keinen zweiten Eintrag an. Öffnen Sie den
@@ -281,12 +294,12 @@ bis Sie sich abmelden.
 
 ### Etwas ändern
 
-„Bestand" → suchen → Zeile anklicken → ändern → speichern.
-**Die „Kennung" lässt sich nicht ändern.** Das ist Absicht: An ihr hängt die Adresse der Seite.
+„Suchen und ändern" → Titel anklicken → ändern → speichern.
+**Die „Kennung" (unter „Weitere Angaben") lässt sich nicht ändern.** Das ist Absicht: An ihr hängt die Adresse der Seite.
 
 ### Etwas löschen
 
-Zeile anklicken → **„In den Papierkorb legen"**. Der Eintrag wandert in den **Papierkorb** und
+Titel anklicken → ganz unten „Dieses Buch gibt es nicht mehr?" → **„In den Papierkorb legen"**. Der Eintrag wandert in den **Papierkorb** und
 lässt sich dort jederzeit zurückholen. Verloren geht nichts.
 
 > **Buch aussortiert, verkauft oder verschenkt?** Dann nicht löschen, sondern den **Status**
@@ -762,6 +775,8 @@ src/lib/suchdokumente.ts    baut den Index; nur im Build, nie im Browser
 src/lib/facetten.ts         Filter: Ableitung, Zählung, Adresszeile — Build UND Browser
 src/lib/listendaten.ts      baut /liste/<sparte>.json; nur im Build
 src/lib/zeile.ts            was in einer Listenzeile steht — Build UND Browser
+src/lib/umschlag.ts         Farbe und Bild des gezeichneten Umschlags — Build UND Browser
+src/lib/regal.ts            wie ein Buchrücken im Regal aussieht — Build UND Browser
 
                             ── die Verwaltung ──
 src/lib/anmeldung.ts        Passwort-Hash und signiertes Sitzungscookie (node:crypto)
@@ -772,7 +787,9 @@ src/lib/bestand.ts          wie eine Datendatei nach einer Änderung aussieht; P
 src/lib/pflege.ts           der Ablauf: prüfen, ändern, speichern
 src/lib/formular.ts         welche Felder das Formular hat — aus Schema und anzeige.ts
 src/lib/isbn.ts             Prüfziffer, Schreibweisen, ISBN-10 ↔ ISBN-13
-src/lib/isbndienste.ts      Google Books und OpenLibrary hinter einer Schnittstelle
+src/lib/isbndienste.ts      Nationalbibliothek, Google Books, OpenLibrary hinter einer Schnittstelle
+src/lib/dnb.ts              liest die Antwort der Deutschen Nationalbibliothek (MARC21)
+src/lib/genres.ts           die Genres zum Antippen, je Sparte
 src/lib/kennung.ts          der id-Vorschlag nach der Regel aus diesem README
 src/lib/export.ts           CSV für Excel und JSON im Dateiformat aus src/data/
 src/lib/antworten.ts        eine Antwortform für alle Routen unter /api/
@@ -783,6 +800,7 @@ src/pages/verwaltung/       Übersicht, Anmeldung, Bestand, Neu, Bearbeiten,
 src/pages/api/              Anmelden, Abmelden, Medien (lesen/schreiben), ISBN, Export
 src/components/Medienformular.astro   das Formular, aus formular.ts gezeichnet
 src/scripts/verwaltungsformular.ts    Formular im Browser: Felder, Speichern, ISBN
+src/scripts/strichcode.ts   liest den Strichcode mit der Kamera; erst auf Knopfdruck geladen
 src/scripts/papierkorb.ts   „Zurückholen" im Browser
 src/scripts/meldung.ts      der Meldungsbalken der Verwaltung
 
@@ -793,7 +811,8 @@ src/pages/suchindex.json.ts erzeugt dist/suchindex.json
 src/pages/liste/            erzeugt dist/liste/<sparte>.json
 src/scripts/suche.ts        Volltextsuche im Browser (nur Startseite)
 src/scripts/filter.ts       Filter im Browser (nur Sparten-Listen)
-src/components/             Kachel, Listenzeile, Sortierwahl, Blätterung, Suchleiste, Filterpanel
+src/scripts/regal.ts        räumt das Bücherregal neu ein (nur Startseite)
+src/components/             Bücherregal, Umschlag, Kachel, Listenzeile, Sortierwahl, Blätterung, Suchleiste, Filterpanel
 src/layouts/                gemeinsames Seitengerüst
 src/styles/global.css       Farben, Schriften, Abstände als CSS Custom Properties
 
@@ -818,17 +837,18 @@ NOTIZEN.md                  bekannte Mängel im Datenbestand
 ```
 
 Technisch: [Astro](https://astro.build/) mit TypeScript, `output: 'static'`. Kein React,
-kein Vue, kein Tailwind — Astro-Komponenten und reines CSS. Im Browser laufen zwei
-Vanilla-TypeScript-Skripte: die Suche auf der Startseite (rund 26 KB samt MiniSearch) und
-die Filter auf den Sparten-Listen (rund 18 KB). Stöbern, Sortieren und Blättern
+kein Vue, kein Tailwind — Astro-Komponenten und reines CSS. Im Browser laufen kleine
+Vanilla-TypeScript-Skripte: Suche und Bücherregal auf der Startseite, die Filter auf den
+Sparten-Listen. Stöbern, Sortieren und Blättern
 funktionieren ohne JavaScript.
 
 `output: 'static'` bleibt auch mit der Verwaltung stehen: Der Adapter erzeugt eine
 Serverfunktion nur für die Dateien, die ausdrücklich `export const prerender = false`
 tragen — die Seiten unter `/verwaltung/` und die Routen unter `/api/`. Nachzählen lässt
 sich das nach dem Build unter `.vercel/output/functions/`: Es darf genau ein Ordner sein.
-Der Katalog selbst bleibt eine Sammlung fertiger Dateien. Zwei Laufzeit-Abhängigkeiten hat
-das Projekt: `minisearch` für die Suche und `@astrojs/vercel` für die Serverroute.
+Der Katalog selbst bleibt eine Sammlung fertiger Dateien. Laufzeit-Abhängigkeiten:
+`minisearch` für die Suche, `@astrojs/vercel` für die Serverroute, `zxing-wasm` für den
+Strichcode (iPhones haben keinen eingebauten Leser) und die zwei Schriftpakete.
 
 Die Module unter `src/lib/` und `src/scripts/` geben in ihren Importen die `.ts`-Endung
 an. Das ist Absicht: So kann Node sie in den Prüfskripten direkt laden, und die Prüfungen

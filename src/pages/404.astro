@@ -44,44 +44,9 @@ import { spartenUebersicht } from '../lib/daten';
 </Grundgeruest>
 
 <style>
-  .ueberschrift {
-    margin: 0;
-    font-size: var(--text-titel);
-    letter-spacing: -0.01em;
-  }
-
-  .einleitung {
-    margin: var(--abstand-2) 0 var(--abstand-5);
-    color: var(--farbe-text-leise);
-  }
-
-  .abschnitt {
-    margin: 0 0 var(--abstand-3);
-    padding-bottom: var(--abstand-2);
-    border-bottom: 1px solid var(--farbe-rand);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
-  }
-
   .kacheln {
     display: grid;
-    gap: var(--abstand-2);
-    grid-template-columns: 1fr;
-  }
-
-  @media (min-width: 30rem) {
-    .kacheln {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (min-width: 44rem) {
-    .kacheln {
-      grid-template-columns: repeat(3, 1fr);
-    }
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: var(--abstand-3);
   }
 </style>

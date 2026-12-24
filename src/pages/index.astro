@@ -1,151 +1,231 @@
 ---
 /**
- * Startseite: Suchleiste, Sparten als Kacheln, darunter die Neuzugänge.
+ * Startseite: Suche, Bücherregal, die Wege nach Sparte und Genre, darunter die Neuzugänge.
+ *
+ * Die Reihenfolge folgt drei Besuchern: Wer weiß, was er will, sucht. Wer nichts weiß, greift
+ * ins Regal. Wer eine Richtung hat, nimmt ein Genre.
  */
 import Grundgeruest from '../layouts/Grundgeruest.astro';
 import Medieneintrag from '../components/Medieneintrag.astro';
-import Spartenkachel from '../components/Spartenkachel.astro';
+import Buecherregal from '../components/Buecherregal.astro';
 import Suchleiste from '../components/Suchleiste.astro';
-import { alleMedien, spartenUebersicht } from '../lib/daten';
+import { alleMedien, medienDerSparte, spartenUebersicht } from '../lib/daten';
+import { spartenPfad } from '../lib/pfade';
 import { sortiere } from '../lib/sortierung';
+import { genremotiv } from '../lib/umschlag';
 
 /**
  * „Neu im Bestand" hängt allein an `erfasst_am` — dem Datum, an dem ein Medium in
  * die Bücherei aufgenommen wurde. Das Erscheinungsjahr taugt dafür nicht: Ein 2019
  * erschienener Roman kann vorige Woche gekauft worden sein und umgekehrt.
  *
- * Derzeit ist das Feld bei keinem Eintrag gepflegt, deshalb steht hier vorerst ein
- * Hinweis. Sobald bei Neuzugängen ein Datum gesetzt wird, füllt sich der Abschnitt
- * von allein.
+ * Solange kein Eintrag ein Datum hat, fehlt der Abschnitt ganz: Besucher können mit einem
+ * Hinweis auf ein leeres Datenfeld nichts anfangen. Die Verwaltung trägt das Datum bei
+ * jedem neuen Titel ein, danach erscheint er von allein.
  */
 const mitAufnahmedatum = alleMedien.filter((medium) => Boolean(medium.erfasst_am));
 const neuzugaenge = sortiere(mitAufnahmedatum, 'neu').slice(0, 12);
+
+/** Leere Sparten stehen als eine Zeile unter den Karten, statt fünf davon zu belegen. */
+const inArbeit = spartenUebersicht.filter((eintrag) => eintrag.anzahl === 0);
+
+/** Ein Genre mit einem einzigen Buch ist auf der Startseite kein Wegweiser. */
+const MIN_JE_GENRE = 5;
+
+/** Die gefüllten Sparten mit ihren häufigsten Genres — die Wege zum Stöbern. */
+const wege = spartenUebersicht
+  .filter((eintrag) => eintrag.anzahl > 0)
+  .map((eintrag) => {
+    const zaehler = new Map<string, number>();
+    for (const medium of medienDerSparte(eintrag.sparte)) {
+      for (const genre of medium.genres ?? []) zaehler.set(genre, (zaehler.get(genre) ?? 0) + 1);
+    }
+    const genres = [...zaehler]
+      .filter(([, anzahl]) => anzahl >= MIN_JE_GENRE)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8);
+    return { ...eintrag, genres };
+  });
 ---
 
 <Grundgeruest
   titel="Büchereikatalog"
   beschreibung="Digitaler Index der Büchereimedien — Romane, Tonies und mehr, nach Sparten geordnet."
   istStartseite
+  breit
 >
-  <h1 class="ueberschrift">Büchereikatalog</h1>
-  <p class="einleitung">
-    Der gesamte Bestand der Bücherei zum Nachschlagen — auch direkt am Regal.
-  </p>
-
-  <Suchleiste />
+  <div class="empfang">
+    <h1 class="ueberschrift">Was möchten Sie als Nächstes lesen?</h1>
+    <Suchleiste />
+  </div>
 
   <!-- Solange eine Suche läuft, tritt das Stöbern zurück: Das Skript blendet
        diesen Bereich aus, damit die Trefferliste die Seite ist. -->
   <div id="stoebern">
-    <section aria-labelledby="sparten-titel">
-    <h2 id="sparten-titel" class="abschnitt">Sparten</h2>
-    <div class="kacheln">
-      {
-        spartenUebersicht.map((eintrag) => (
-          <Spartenkachel
-            sparte={eintrag.sparte}
-            bezeichnung={eintrag.bezeichnung}
-            anzahl={eintrag.anzahl}
-          />
-        ))
-      }
-    </div>
-  </section>
+    <Buecherregal />
 
-  <section class="neu" aria-labelledby="neu-titel">
-    <h2 id="neu-titel" class="abschnitt">Neu im Bestand</h2>
+    <section aria-labelledby="sparten-titel">
+      <h2 id="sparten-titel" class="abschnitt">Worauf haben Sie Lust?</h2>
+      <div class="wege">
+        {
+          wege.map((weg) => (
+            <div class="karte">
+              <h3 class="weg-titel">
+                <a href={spartenPfad(weg.sparte)}>
+                  {weg.bezeichnung} <span class="anzahl">{weg.anzahl.toLocaleString('de-AT')}</span>
+                </a>
+              </h3>
+              <ul class="genres">
+                {weg.genres.map(([genre, anzahl]) => (
+                  <li>
+                    <a href={`${spartenPfad(weg.sparte)}?genre=${encodeURIComponent(genre)}`}>
+                      <svg class="motiv" aria-hidden="true">
+                        <use href={`/motive.svg#${genremotiv(genre, weg.sparte)}`} />
+                      </svg>
+                      {genre}
+                      <span class="anzahl">{anzahl}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <a class="knopf" href={spartenPfad(weg.sparte)}>
+                Alle {weg.bezeichnung} ansehen
+              </a>
+            </div>
+          ))
+        }
+      </div>
+
+      {
+        inArbeit.length > 0 && (
+          <p class="klein">
+            Bald auch hier:{' '}
+            {inArbeit.map((eintrag, i) => (
+              <>
+                <a href={spartenPfad(eintrag.sparte)}>{eintrag.bezeichnung}</a>{i < inArbeit.length - 1 && ','}{' '}
+              </>
+            ))}
+          </p>
+        )
+      }
+    </section>
 
     {
-      neuzugaenge.length > 0 ? (
-        <ul class="katalogliste">
-          {neuzugaenge.map((medium) => (
-            <Medieneintrag medium={medium} />
-          ))}
-        </ul>
-      ) : (
-        <div class="leerhinweis">
-          <p>Noch keine Aufnahmedaten erfasst.</p>
-          <p class="klein">
-            Sobald bei Neuzugängen das Feld <code>erfasst_am</code> gesetzt wird, erscheinen hier
-            automatisch die zwölf zuletzt aufgenommenen Titel.
-          </p>
-        </div>
+      neuzugaenge.length > 0 && (
+        <section class="neu" aria-labelledby="neu-titel">
+          <h2 id="neu-titel" class="abschnitt">Neu im Regal</h2>
+          <ul class="katalogliste">
+            {neuzugaenge.map((medium) => (
+              <Medieneintrag medium={medium} />
+            ))}
+          </ul>
+        </section>
       )
     }
-    </section>
   </div>
 </Grundgeruest>
 
 <style>
-  .ueberschrift {
-    margin: 0;
-    font-size: var(--text-titel);
-    letter-spacing: -0.01em;
+  .empfang {
+    max-width: 46rem;
+    margin-inline: auto;
+    text-align: center;
   }
 
-  .einleitung {
-    margin: var(--abstand-2) 0 var(--abstand-5);
-    color: var(--farbe-text-leise);
-  }
-
-  .abschnitt {
-    margin: 0 0 var(--abstand-3);
-    padding-bottom: var(--abstand-2);
-    border-bottom: 1px solid var(--farbe-rand);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
-  }
-
-  .kacheln {
+  .wege {
     display: grid;
+    gap: var(--abstand-4);
+  }
+
+  .weg-titel {
+    margin: 0 0 var(--abstand-3);
+    font-size: var(--text-sehr-gross);
+  }
+
+  .weg-titel a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .weg-titel a:hover {
+    color: var(--farbe-akzent);
+  }
+
+  .anzahl {
+    color: var(--farbe-text-leise);
+    font-family: var(--schrift);
+    font-size: var(--text-klein);
+  }
+
+  .genres {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
     gap: var(--abstand-2);
-    grid-template-columns: 1fr;
+    margin: 0 0 var(--abstand-4);
+    padding: 0;
+    list-style: none;
   }
 
-  @media (min-width: 30rem) {
-    .kacheln {
-      grid-template-columns: repeat(2, 1fr);
-    }
+  .genres a {
+    display: flex;
+    align-items: center;
+    gap: var(--abstand-2);
+    height: 100%;
+    min-height: 3.5rem;
+    padding: var(--abstand-2) var(--abstand-3);
+    border-radius: var(--radius);
+    background: var(--farbe-akzent-leise);
+    color: var(--farbe-text);
+    font-weight: 700;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color var(--uebergang);
   }
 
-  @media (min-width: 44rem) {
-    .kacheln {
-      grid-template-columns: repeat(3, 1fr);
-    }
+  .genres a:hover {
+    background: var(--farbe-sonne);
+  }
+
+  .genres .motiv {
+    flex: none;
+    width: 1.9rem;
+    height: 1.9rem;
+    color: var(--farbe-akzent);
+    transition: transform var(--uebergang);
+  }
+
+  .genres a:hover .motiv {
+    transform: rotate(-8deg) scale(1.15);
+  }
+
+  .genres .anzahl {
+    margin-left: auto;
+    font-weight: 400;
   }
 
   .neu {
     margin-top: var(--abstand-5);
   }
 
-  .katalogliste {
-    border-top: 1px solid var(--farbe-rand);
-  }
+  @media (min-width: 60rem) {
+    .wege {
+      grid-template-columns: repeat(2, 1fr);
+    }
 
-  .leerhinweis {
-    padding: var(--abstand-4);
-    background: var(--farbe-flaeche-leise);
-    border: 1px dashed var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-  }
+    .wege .karte {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
 
-  .leerhinweis p {
-    margin: 0;
-  }
+    .genres {
+      width: 100%;
+      flex: 1;
+      align-content: start;
+    }
 
-  .leerhinweis .klein {
-    margin-top: var(--abstand-2);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  code {
-    font-family: var(--schrift-zahl);
-    font-size: 0.9em;
+    .neu .katalogliste {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

@@ -34,9 +34,9 @@ const meldungen: Record<string, string> = {
 ---
 
 <Grundgeruest titel="Anmelden · Verwaltung" nichtIndexieren>
-  <h1 class="ueberschrift">Verwaltung</h1>
+  <h1 class="ueberschrift">Anmelden</h1>
 
-  {abgemeldet && <p class="hinweis">Sie sind abgemeldet.</p>}
+  {abgemeldet && <p class="meldung">Sie sind abgemeldet.</p>}
   {fehler && <p class="fehler">{meldungen[fehler] ?? meldungen.falsch}</p>}
 
   <form class="anmeldung" method="post" action="/api/anmelden/">
@@ -53,7 +53,7 @@ const meldungen: Record<string, string> = {
         der Route. Das Feld ist versteckt, weil es niemanden etwas angeht, der nicht
         gerade auf eine bestimmte Seite wollte. */}
     {weiter && <input type="hidden" name="weiter" value={weiter} />}
-    <button type="submit">Anmelden</button>
+    <button type="submit" class="knopf">Anmelden</button>
   </form>
 
   <p class="klein">
@@ -63,74 +63,19 @@ const meldungen: Record<string, string> = {
 </Grundgeruest>
 
 <style>
-  .ueberschrift {
-    margin: 0 0 var(--abstand-4);
-    font-size: var(--text-titel);
-  }
-
   .anmeldung {
     display: flex;
     flex-direction: column;
     gap: var(--abstand-2);
-    max-width: 22rem;
+    max-width: 24rem;
     margin-bottom: var(--abstand-4);
   }
 
   label {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
+    font-weight: 700;
   }
 
-  input {
-    padding: var(--abstand-2) var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
-    color: var(--farbe-text);
-    font: inherit;
-  }
-
-  button {
-    align-self: flex-start;
+  .knopf {
     margin-top: var(--abstand-2);
-    padding: var(--abstand-2) var(--abstand-4);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent);
-    color: var(--farbe-grund);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-normal);
-    cursor: pointer;
-    transition: background-color var(--uebergang);
-  }
-
-  button:hover {
-    background: var(--farbe-akzent-hell);
-    border-color: var(--farbe-akzent-hell);
-  }
-
-  .fehler,
-  .hinweis {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border-radius: var(--radius);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    background: var(--farbe-flaeche-leise);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-  }
-
-  .fehler {
-    border-color: var(--farbe-akzent);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-  }
-
-  .klein {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
   }
 </style>

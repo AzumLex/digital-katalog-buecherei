@@ -1,6 +1,6 @@
 ---
 /**
- * Eine Sparte als Kachel auf der Startseite.
+ * Eine Sparte als Kachel auf der Fehlerseite.
  *
  * Leere Sparten bleiben sichtbar und anklickbar, damit erkennbar ist, was die
  * Bücherei noch zu erfassen hat. Sie sind nur zurückhaltender gesetzt.
@@ -21,7 +21,7 @@ const leer = anzahl === 0;
 <a class:list={['kachel', { leer }]} href={spartenPfad(sparte)}>
   <span class="name">{bezeichnung}</span>
   <span class="anzahl">
-    {leer ? 'noch keine Einträge' : `${anzahl.toLocaleString('de-AT')} Titel`}
+    {leer ? 'kommt bald' : `${anzahl.toLocaleString('de-AT')} Titel`}
   </span>
 </a>
 
@@ -29,43 +29,36 @@ const leer = anzahl === 0;
   .kachel {
     display: flex;
     flex-direction: column;
-    gap: var(--abstand-1);
-    padding: var(--abstand-3);
-    min-height: 5rem;
     justify-content: center;
-    background: var(--farbe-flaeche);
+    gap: var(--abstand-1);
+    min-height: 5rem;
+    padding: var(--abstand-3);
     border: 1px solid var(--farbe-rand);
     border-radius: var(--radius);
+    background: var(--farbe-flaeche);
     color: inherit;
     text-decoration: none;
-    transition:
-      border-color var(--uebergang),
-      background-color var(--uebergang);
+    transition: background-color var(--uebergang);
   }
 
   .kachel:hover {
-    border-color: var(--farbe-akzent);
     background: var(--farbe-akzent-leise);
     color: inherit;
   }
 
   .name {
+    font-family: var(--schrift-titel);
     font-size: var(--text-gross);
     line-height: var(--zeilenhoehe-eng);
   }
 
   .anzahl {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
     color: var(--farbe-text-leise);
+    font-size: var(--text-klein);
   }
 
   .kachel.leer {
-    background: transparent;
     border-style: dashed;
-  }
-
-  .kachel.leer .name {
-    color: var(--farbe-text-leise);
+    background: transparent;
   }
 </style>

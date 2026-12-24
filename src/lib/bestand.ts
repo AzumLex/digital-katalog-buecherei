@@ -35,6 +35,43 @@ import { STANDARD_SORTIERUNG, sortiere } from './sortierung.ts';
 import type { Medium, SpartenDatei } from './daten.ts';
 
 /* ------------------------------------------------------------------ *
+ * Vergleich mit dem veröffentlichten Katalog
+ * ------------------------------------------------------------------ */
+
+/** Was im Bestand steht, aber noch nicht im Katalog angekommen ist. */
+export interface Unterschied {
+  neu: number;
+  geaendert: number;
+  entfernt: number;
+}
+
+/**
+ * Vergleicht den Bestand mit dem Katalog des letzten Builds — Eintrag für Eintrag.
+ *
+ * Die Zahl der Einträge allein genügt nicht: Wer einen Titel nur berichtigt, ändert sie
+ * nicht, und ein neuer neben einem gelöschten hebt sich auf. Verglichen werden darf der
+ * JSON-Text, weil beide Seiten aus denselben Dateien mit derselben Feldreihenfolge stammen.
+ */
+export function vergleicheMitKatalog(
+  bestand: readonly Medium[],
+  katalog: readonly Medium[],
+): Unterschied {
+  const veroeffentlicht = new Map(katalog.map((medium) => [medium.id, JSON.stringify(medium)]));
+  const unterschied: Unterschied = { neu: 0, geaendert: 0, entfernt: 0 };
+
+  for (const medium of bestand) {
+    const vorher = veroeffentlicht.get(medium.id);
+    if (vorher === undefined) unterschied.neu++;
+    else if (vorher !== JSON.stringify(medium)) unterschied.geaendert++;
+    veroeffentlicht.delete(medium.id);
+  }
+
+  // Was jetzt noch übrig ist, kennt nur der Katalog.
+  unterschied.entfernt = veroeffentlicht.size;
+  return unterschied;
+}
+
+/* ------------------------------------------------------------------ *
  * Format
  * ------------------------------------------------------------------ */
 

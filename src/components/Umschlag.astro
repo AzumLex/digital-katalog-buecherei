@@ -1,0 +1,25 @@
+---
+/**
+ * Der gezeichnete Umschlag eines Titels (`src/lib/umschlag.ts`).
+ *
+ * Schmuck, keine Auskunft: Alles, was darauf steht, steht auch daneben — deshalb bekommen
+ * Vorleseprogramme ihn nicht zu sehen. `src/scripts/umschlag.ts` baut dasselbe im Browser.
+ */
+import { umschlag } from '../lib/umschlag';
+
+interface Props {
+  medium: { id: string; sparte: string; titel: string; genres?: string[] };
+  /** Groß, mit Titel und Name darauf — für die Seite eines Titels. */
+  gross?: boolean;
+  autor?: string;
+}
+
+const { medium, gross = false, autor } = Astro.props;
+const { farbe, motiv } = umschlag(medium);
+---
+
+<span class:list={['umschlag', `farbe-${farbe}`, { gross }]} aria-hidden="true">
+  {gross && <span class="umschlag-titel">{medium.titel}</span>}
+  <svg class="motiv"><use href={`/motive.svg#${motiv}`}></use></svg>
+  {gross && autor && <span class="umschlag-autor">{autor}</span>}
+</span>

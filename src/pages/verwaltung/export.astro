@@ -44,7 +44,7 @@ const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e
     als Sicherung. Der Katalog ändert sich dadurch nicht.
   </p>
 
-  <form class="auswahl" method="get" action="/api/export/">
+  <form class="karte auswahl" method="get" action="/api/export/">
     <div class="feld">
       <label for="sparte">Welche Sparte?</label>
       <select id="sparte" name="sparte">
@@ -65,7 +65,7 @@ const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e
       </select>
     </div>
 
-    <button type="submit">Herunterladen</button>
+    <button type="submit" class="knopf">Herunterladen</button>
   </form>
 
   <section aria-labelledby="excel-titel">
@@ -115,83 +115,24 @@ const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e
 </Grundgeruest>
 
 <style>
-  .brotkrumen {
-    margin-bottom: var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .ueberschrift {
-    margin: 0 0 var(--abstand-4);
-    font-size: var(--text-titel);
-  }
-
-  .anleitung {
-    max-width: var(--breite-text);
-  }
-
   .auswahl {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--abstand-3);
-    max-width: var(--breite-text);
+    max-width: 44rem;
     margin-bottom: var(--abstand-5);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
   }
 
   .feld {
-    display: flex;
-    flex-direction: column;
-    gap: var(--abstand-1);
     flex: 1 1 16rem;
+    min-width: 0;
   }
 
   label {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  select {
-    width: 100%;
-    padding: var(--abstand-2) var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
-    color: var(--farbe-text);
-    font: inherit;
-  }
-
-  button {
-    padding: var(--abstand-2) var(--abstand-5);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent);
-    color: var(--farbe-grund);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-normal);
-    cursor: pointer;
-    transition: background-color var(--uebergang);
-  }
-
-  button:hover {
-    background: var(--farbe-akzent-hell);
-    border-color: var(--farbe-akzent-hell);
-  }
-
-  .abschnitt {
-    margin: var(--abstand-5) 0 var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
+    display: block;
+    margin-bottom: var(--abstand-1);
+    font-weight: 700;
   }
 
   ol {
@@ -201,24 +142,5 @@ const spartenNamen = new Map(spartenUebersicht.map((e) => [e.sparte as string, e
 
   li {
     margin-bottom: var(--abstand-2);
-  }
-
-  .klein {
-    max-width: var(--breite-text);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .fehler {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
   }
 </style>

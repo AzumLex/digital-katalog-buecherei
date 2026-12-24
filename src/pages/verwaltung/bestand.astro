@@ -80,17 +80,7 @@ const zahl = new Intl.NumberFormat('de-AT');
 ---
 
 <Grundgeruest titel="Bestand · Verwaltung" nichtIndexieren>
-  <nav class="brotkrumen" aria-label="Pfad">
-    <a href="/verwaltung/">Verwaltung</a> <span aria-hidden="true">›</span> Bestand
-  </nav>
-
-  <div class="kopf">
-    <h1 class="ueberschrift">Bestand</h1>
-    <div class="wege">
-      <a class="knopf" href="/verwaltung/neu/">Neuer Titel</a>
-      <a class="knopf leise" href="/verwaltung/papierkorb/">Papierkorb</a>
-    </div>
-  </div>
+  <h1 class="ueberschrift">Suchen und ändern</h1>
 
   <div id="meldung" class="meldung" role="status" aria-live="polite"></div>
 
@@ -98,13 +88,13 @@ const zahl = new Intl.NumberFormat('de-AT');
 
   <form class="suche" method="get" action="/verwaltung/bestand/">
     <div class="feld">
-      <label for="suche">Suchen</label>
+      <label for="suche">Was suchen Sie?</label>
       <input
         id="suche"
         name="suche"
         type="search"
         value={suche}
-        placeholder="Titel, Autor, ISBN, Signatur …"
+        placeholder="Titel, Autor oder ISBN"
       />
     </div>
 
@@ -122,7 +112,7 @@ const zahl = new Intl.NumberFormat('de-AT');
       </select>
     </div>
 
-    <button type="submit">Anzeigen</button>
+    <button type="submit" class="knopf">Suchen</button>
     {
       (suche || sparte) && (
         <a class="zuruecksetzen" href="/verwaltung/bestand/">
@@ -174,7 +164,6 @@ const zahl = new Intl.NumberFormat('de-AT');
                       {medium.band !== undefined && <> · Band {medium.band}</>}
                     </span>
                   )}
-                  <span class="kennung">{medium.id}</span>
                 </td>
                 <td>{autorAnzeige(medium) ?? <span class="leer">—</span>}</td>
                 <td>{spartenNamen.get(medium.sparte) ?? medium.sparte}</td>
@@ -201,230 +190,51 @@ const zahl = new Intl.NumberFormat('de-AT');
 </script>
 
 <style>
-  .brotkrumen {
-    margin-bottom: var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  .kopf {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--abstand-3);
-    margin-bottom: var(--abstand-4);
-  }
-
-  .ueberschrift {
-    margin: 0;
-    font-size: var(--text-titel);
-  }
-
-  .wege {
-    display: flex;
-    gap: var(--abstand-2);
-  }
-
-  .knopf {
-    padding: var(--abstand-1) var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent);
-    color: var(--farbe-grund);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    text-decoration: none;
-  }
-
-  .knopf:hover {
-    background: var(--farbe-akzent-hell);
-    border-color: var(--farbe-akzent-hell);
-    color: var(--farbe-grund);
-  }
-
-  .knopf.leise {
-    background: var(--farbe-flaeche);
-    border-color: var(--farbe-rand-kraeftig);
-    color: var(--farbe-text-leise);
-  }
-
-  .knopf.leise:hover {
-    color: var(--farbe-akzent);
-    border-color: var(--farbe-akzent);
-  }
-
   .suche {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--abstand-3);
     margin-bottom: var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-rand);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
   }
 
   .suche .feld {
-    display: flex;
-    flex-direction: column;
-    gap: var(--abstand-1);
-    flex: 1 1 12rem;
+    flex: 1 1 14rem;
   }
 
   label {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    color: var(--farbe-text-leise);
-  }
-
-  input,
-  select {
-    width: 100%;
-    padding: var(--abstand-2) var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche);
-    color: var(--farbe-text);
-    font: inherit;
-  }
-
-  button {
-    padding: var(--abstand-2) var(--abstand-4);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche-leise);
-    color: var(--farbe-text);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-    cursor: pointer;
-  }
-
-  button:hover {
-    border-color: var(--farbe-akzent);
-    color: var(--farbe-akzent);
-  }
-
-  .zuruecksetzen {
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
+    display: block;
+    margin-bottom: var(--abstand-1);
+    font-weight: 700;
   }
 
   .stand {
     margin: 0 0 var(--abstand-3);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
     color: var(--farbe-text-leise);
-  }
-
-  /* Fünf Spalten passen auf kein Handy. Statt sie zu stapeln, darf die Tabelle in ihrem
-     eigenen Rahmen wandern — die Seite selbst bleibt dabei stehen. */
-  .tabellenhuelle {
-    overflow-x: auto;
-    margin-bottom: var(--abstand-4);
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-klein);
-  }
-
-  th {
-    padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) 0;
-    border-bottom: 1px solid var(--farbe-rand-kraeftig);
-    text-align: left;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-winzig);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--farbe-text-leise);
-    white-space: nowrap;
-  }
-
-  td {
-    padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) 0;
-    border-bottom: 1px solid var(--farbe-rand);
-    vertical-align: top;
   }
 
   td a {
     font-size: var(--text-normal);
+    font-weight: 700;
   }
 
-  .nebensache,
-  .kennung {
+  .nebensache {
     display: block;
-    font-family: var(--schrift-ui);
-    font-size: var(--text-winzig);
     color: var(--farbe-text-leise);
-  }
-
-  .kennung {
-    font-family: var(--schrift-zahl);
   }
 
   .leer {
     color: var(--farbe-text-leise);
   }
 
-  .status {
-    font-family: var(--schrift-ui);
-  }
-
   /* Alles außer „verfügbar“ ist eine Aussage, die auffallen soll — besonders
      „ausgeschieden“, das an dieser Stelle die Alternative zum Löschen ist. */
   .status.auffaellig {
-    color: var(--farbe-akzent);
-  }
-
-  .rechts {
-    text-align: right;
+    color: var(--farbe-warnung);
+    font-weight: 700;
   }
 
   .zahl {
-    font-family: var(--schrift-zahl);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .fehler {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-akzent);
-    border-radius: var(--radius);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-  }
-
-  .meldung:empty {
-    display: none;
-  }
-
-  .meldung {
-    max-width: var(--breite-text);
-    margin: 0 0 var(--abstand-4);
-    padding: var(--abstand-3);
-    border: 1px solid var(--farbe-rand-kraeftig);
-    border-radius: var(--radius);
-    background: var(--farbe-flaeche-leise);
-    font-family: var(--schrift-ui);
-    font-size: var(--text-klein);
-  }
-
-  .meldung :global(p) {
-    margin: 0;
-  }
-
-  .meldung.schlecht {
-    border-color: var(--farbe-akzent);
-    background: var(--farbe-akzent-leise);
-    color: var(--farbe-akzent);
   }
 </style>

@@ -27,6 +27,8 @@ import { falteGrundform } from '../lib/suchoptionen.ts';
 import { PRO_SEITE, seiteVon, sortiere, type Sortierung } from '../lib/sortierung.ts';
 import { spartenPfad, titelPfad, autorAnker } from '../lib/pfade.ts';
 import { zeilenfelder } from '../lib/zeile.ts';
+import { umschlag } from '../lib/umschlag.ts';
+import { baueUmschlag } from './umschlag.ts';
 
 interface Listendaten {
   version: number;
@@ -90,7 +92,9 @@ export function starteFilter(): void {
 
   function ladeDaten(): Promise<void> {
     ladevorgang ??= (async () => {
-      const antwort = await fetch(`/liste/${sparte}.json`);
+      // Der Entwicklungsserver verlangt hier wegen `trailingSlash: 'always'` einen
+      // Schrägstrich am Ende; gebaut ist es eine gewöhnliche Datei ohne.
+      const antwort = await fetch(`/liste/${sparte}.json${import.meta.env.DEV ? '/' : ''}`);
       if (!antwort.ok) throw new Error(`Sparten-Daten nicht erreichbar (HTTP ${antwort.status})`);
       const geladen = (await antwort.json()) as Listendaten;
       if (geladen.version !== LISTE_VERSION) {
@@ -143,10 +147,11 @@ export function starteFilter(): void {
 
   function baueZeile(eintrag: Listeneintrag, anker?: string): HTMLLIElement {
     const felder = zeilenfelder(eintrag);
-    const zeile = element('li', 'eintrag');
-    if (anker) zeile.id = anker;
-
-    if (felder.autor) zeile.appendChild(element('p', 'autor', felder.autor));
+    const huelle = element('li', 'eintrag');
+    if (anker) huelle.id = anker;
+    huelle.appendChild(baueUmschlag(umschlag(eintrag)));
+    const zeile = element('div', 'eintrag-text');
+    huelle.appendChild(zeile);
 
     const titel = element('h3', 'titel');
     const link = element('a', undefined, felder.titel);
@@ -154,6 +159,7 @@ export function starteFilter(): void {
     titel.appendChild(link);
     zeile.appendChild(titel);
 
+    if (felder.autor) zeile.appendChild(element('p', 'autor', felder.autor));
     if (felder.untertitel) zeile.appendChild(element('p', 'untertitel', felder.untertitel));
     if (felder.reihe) zeile.appendChild(element('p', 'reihe', felder.reihe));
 
@@ -165,7 +171,12 @@ export function starteFilter(): void {
     }
 
     if (felder.zusatz) zeile.appendChild(element('p', 'zusatz', felder.zusatz));
-    return zeile;
+    if (felder.status) {
+      const status = element('p', 'status');
+      status.appendChild(element('span', 'statusmarke', felder.status));
+      zeile.appendChild(status);
+    }
+    return huelle;
   }
 
   function zeichneBlaetterung(anzahlSeiten: number): void {
@@ -363,9 +374,14 @@ export function starteFilter(): void {
   }
 
   function baueFacette(facette: Facette): HTMLElement {
-    const block = element('section', 'facette');
+    // Offen steht nur das Genre — die Frage, mit der die meisten kommen. Sieben offene Listen
+    // untereinander sehen nach Arbeit aus. Was schon ausgewählt ist, steht ebenfalls offen.
+    const block = element('details', 'facette');
     block.dataset.facette = facette.schluessel;
-    block.appendChild(element('h3', 'facette-titel', facette.titel));
+    block.open =
+      facette.schluessel === 'genre' ||
+      Boolean(auswahl.listen[facette.schluessel]?.length || auswahl.bereiche[facette.schluessel]);
+    block.appendChild(element('summary', 'facette-titel', facette.titel));
 
     if (facette.art === 'bereich') {
       const werte = element('div', 'bereich-werte');
@@ -602,8 +618,9 @@ export function starteFilter(): void {
 
   /* ---- Verdrahtung ---- */
 
-  // Auf breiten Displays steht das Panel offen, auf dem Handy zugeklappt.
-  if (window.matchMedia('(min-width: 48rem)').matches) panel.open = true;
+  // Offen steht das Panel nur, wo es neben der Liste Platz hat (`.spalten` in
+  // `[...pfad].astro`, dieselbe Breite). Darunter schöbe es die Liste aus dem Bild.
+  if (window.matchMedia('(min-width: 64rem)').matches) panel.open = true;
 
   // Der Nutzer klappt das Panel auf: Daten holen, damit die Werte gleich dastehen.
   panel.addEventListener('toggle', () => {
