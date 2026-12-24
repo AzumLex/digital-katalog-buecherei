@@ -3,8 +3,8 @@
  * das auch im Browser läuft.
  *
  * Zwei Dinge lassen sich am echten Bestand nicht prüfen, weil die Daten sie nicht
- * hergeben: „Neu im Bestand" (kein Eintrag hat ein `erfasst_am`) und die
- * Spieleranzahl (die Sparte Spiele ist leer). Beides wird deshalb mit eigens
+ * verlässlich hergeben: „Neu im Bestand" (der Altbestand hat kein `erfasst_am`) und die
+ * Spieleranzahl (die Sparte Spiele war beim Schreiben leer). Beides wird deshalb mit eigens
  * gebauten Einträgen geprüft — sonst wäre gerade der Teil ungetestet, bei dem der
  * Auftrag ausdrücklich vor einer Verwechslung warnt.
  *
@@ -41,8 +41,20 @@ interface Listendaten {
 const lade = (s: string): Listendaten =>
   JSON.parse(readFileSync(`dist/liste/${s}.json`, 'utf8')) as Listendaten;
 
-const romane = lade('romane');
-const tonies = lade('tonies');
+/**
+ * Nur der übernommene Altbestand, ohne die in der Verwaltung erfassten Einträge (die haben
+ * ein `erfasst_am`). Feste Erwartungen wie „sechs Bände Emmerich" gelten nur für ihn:
+ * Ein neu erfasstes Buch darf diese Prüfungen nicht rot färben.
+ */
+const altbestand = (d: Listendaten): Listendaten => {
+  const eintraege = d.eintraege.filter((e) => !e.erfasst_am);
+  return { ...d, eintraege, facetten: leiteFacettenAb(eintraege) };
+};
+
+const SPARTEN = ['romane', 'tonies', 'spiele', 'cds', 'sachbuecher'];
+const gebaut = SPARTEN.map(lade);
+const romane = altbestand(gebaut[0]!);
+const tonies = altbestand(gebaut[1]!);
 
 let fehler = 0;
 const ok = (b: unknown, t: string): void => {
@@ -211,7 +223,19 @@ const neuZaehlung = zaehle(probeBestand, probeFacetten, leereAuswahl(), heute);
 ok(neuZaehlung.listen.neu!['1'] === 2, 'der Zugangsschalter zeigt seine Trefferzahl (2)');
 ok(
   zaehle(romane.eintraege, romane.facetten, leereAuswahl()).listen.neu!['1'] === 0,
-  'im echten Bestand steht der Schalter auf 0 — es ist nirgends ein erfasst_am gepflegt',
+  'im Altbestand ohne Aufnahmedatum steht der Schalter auf 0',
+);
+
+// Am echten Bestand steht keine feste Zahl: Sie wächst mit jedem erfassten Buch. Verglichen
+// wird deshalb mit einer eigenen Rechnung auf Tagesebene.
+const jetzt = new Date();
+const tagVor = (n: number): string => new Date(jetzt.getTime() - n * 86_400_000).toISOString().slice(0, 10);
+const zugaenge = gebaut[0]!.eintraege.filter(
+  (e) => e.erfasst_am && e.erfasst_am > tagVor(NEU_TAGE) && e.erfasst_am <= tagVor(0),
+).length;
+ok(
+  zaehle(gebaut[0]!.eintraege, gebaut[0]!.facetten, leereAuswahl(), jetzt).listen.neu!['1'] === zugaenge,
+  `im echten Bestand zählt der Schalter die Zugänge der letzten ${NEU_TAGE} Tage (${zugaenge})`,
 );
 
 /* ---------------------------------------------------------------- */
@@ -247,10 +271,13 @@ ok(
 );
 
 /* ---------------------------------------------------------------- */
-console.log('\n=== 10. Leere Sparten ===');
-for (const s of ['spiele', 'cds', 'sachbuecher']) {
-  const d = lade(s);
-  ok(d.eintraege.length === 0 && d.facetten.length === 0, `${s}: keine Einträge, keine Filter`);
+console.log('\n=== 10. Filter der gebauten Sparten, auch der leeren ===');
+ok(leiteFacettenAb([]).length === 0, 'ohne Einträge gibt es keine Filter');
+for (const d of gebaut) {
+  ok(
+    JSON.stringify(d.facetten) === JSON.stringify(leiteFacettenAb(d.eintraege)),
+    `${d.sparte}: die gebauten Filter passen zu den ${d.eintraege.length} Einträgen`,
+  );
 }
 
 /* ---------------------------------------------------------------- */

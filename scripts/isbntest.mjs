@@ -39,6 +39,13 @@ const alleMedien = readdirSync(datenOrdner)
   .sort()
   .flatMap((name) => JSON.parse(readFileSync(join(datenOrdner, name), 'utf8')).items);
 
+/**
+ * Der übernommene Altbestand. Was in der Verwaltung erfasst wurde, trägt ein `erfasst_am`
+ * und gehört nicht zu den Befunden aus NOTIZEN.md: Neue Bücher dürfen die festen Zahlen
+ * unten nicht verschieben.
+ */
+const altbestand = alleMedien.filter((m) => !m.erfasst_am);
+
 console.log(`${alleMedien.length} Einträge aus ${datenOrdner}`);
 
 /* ================================================================== *
@@ -47,8 +54,8 @@ console.log(`${alleMedien.length} Einträge aus ${datenOrdner}`);
 
 console.log('\n=== 1. Die kaputten ISBN aus NOTIZEN.md § 3 ===');
 
-const kaputt = alleMedien.filter((m) => (m._pruefen ?? []).includes('isbn_ungueltig'));
-const ohneIsbn = alleMedien.filter((m) => (m._pruefen ?? []).includes('keine_isbn'));
+const kaputt = altbestand.filter((m) => (m._pruefen ?? []).includes('isbn_ungueltig'));
+const ohneIsbn = altbestand.filter((m) => (m._pruefen ?? []).includes('keine_isbn'));
 
 ok(
   kaputt.length + ohneIsbn.length === 15,
@@ -247,7 +254,7 @@ function abweichungsgrund(medium, vorschlag) {
 const gruende = new Map();
 const ungeklaert = [];
 
-for (const medium of alleMedien) {
+for (const medium of altbestand) {
   const vorschlag = kennungsvorschlag(medium);
   const grund = abweichungsgrund(medium, vorschlag);
 
