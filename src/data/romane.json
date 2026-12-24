@@ -3,7 +3,7 @@
   "bezeichnung": "Romane (Deutsch)",
   "stand": "2026-12-24",
   "quelle": "Romane.doc",
-  "anzahl": 807,
+  "anzahl": 806,
   "items": [
     {
       "id": "rom-abidi-noch-immer-zeit-zu-lieben-1849",
@@ -3977,22 +3977,6 @@
       "_pruefen": [
         "isbn_ungueltig"
       ]
-    },
-    {
-      "id": "rom-die-simpsons-und-die-philosophie-2393",
-      "sparte": "romane",
-      "medium": "Buch",
-      "titel": "Die Simpsons und die Philosophie",
-      "untertitel": "Schlauer werden mit der berühmtesten Fernsehfamilie der Welt",
-      "verlag": "Piper",
-      "ort": "München",
-      "jahr": 2009,
-      "seiten": 255,
-      "isbn": "9783492252393",
-      "sprache": "de",
-      "bestand": 1,
-      "status": "verfuegbar",
-      "erfasst_am": "2026-12-24"
     },
     {
       "id": "rom-dolan-das-glueckliche-paar-3838",

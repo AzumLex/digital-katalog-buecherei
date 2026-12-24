@@ -1,8 +1,24 @@
 {
   "bezeichnung": "Papierkorb",
-  "stand": "2026-08-31",
-  "anzahl": 1,
+  "stand": "2026-12-24",
+  "anzahl": 2,
   "items": [
+    {
+      "id": "rom-die-simpsons-und-die-philosophie-2393",
+      "sparte": "romane",
+      "medium": "Buch",
+      "titel": "Die Simpsons und die Philosophie",
+      "untertitel": "Schlauer werden mit der berühmtesten Fernsehfamilie der Welt",
+      "verlag": "Piper",
+      "ort": "München",
+      "jahr": 2009,
+      "seiten": 255,
+      "isbn": "9783492252393",
+      "sprache": "de",
+      "bestand": 1,
+      "status": "verfuegbar",
+      "erfasst_am": "2026-12-24"
+    },
     {
       "id": "rom-test-eintrag",
       "sparte": "romane",
