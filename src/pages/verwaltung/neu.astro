@@ -72,7 +72,15 @@ const sparte = SPARTEN.includes(gewuenscht) ? gewuenscht : undefined;
       <span class="rahmen" aria-hidden="true"></span>
     </div>
     <p data-rolle="hinweis" role="status" aria-live="polite"></p>
-    <button type="button" class="knopf leise" data-rolle="schliessen">Abbrechen</button>
+    <div class="scanknoepfe">
+      {/* Das Feld öffnet am Handy die Kamera-App. Es liegt unsichtbar über seiner Beschriftung. */}
+      <label class="knopf fotoknopf">
+        Foto machen
+        <input type="file" accept="image/*" capture="environment" data-rolle="foto" />
+      </label>
+      <button type="button" class="knopf leise" data-rolle="wechseln" hidden>Andere Kamera</button>
+      <button type="button" class="knopf leise" data-rolle="schliessen">Abbrechen</button>
+    </div>
   </dialog>
 </Grundgeruest>
 
@@ -151,6 +159,36 @@ const sparte = SPARTEN.includes(gewuenscht) ? gewuenscht : undefined;
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  .scanknoepfe {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--abstand-2);
+  }
+
+  .fotoknopf {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .fotoknopf input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .fotoknopf:focus-within {
+    outline: 3px solid var(--farbe-akzent);
+    outline-offset: 2px;
+  }
+
+  /* Am Rechner gibt es keine Kamera-App; dort ginge nur die Dateiauswahl auf. */
+  @media not all and (pointer: coarse) {
+    .fotoknopf {
+      display: none;
+    }
   }
 
   .rahmen {

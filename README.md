@@ -280,6 +280,8 @@ bis Sie sich abmelden.
 2. **„Mit der Kamera scannen"** drücken und den Strichcode auf der Buchrückseite in den Rahmen
    halten. Oder die ISBN eintippen und **„Buch suchen"** drücken.
    Titel, Autor, Verlag, Jahr und Seitenzahl füllen sich von selbst.
+   *Bild unscharf?* 20 bis 30 cm Abstand halten, **„Andere Kamera"** probieren oder
+   **„Foto machen"** drücken: Dann stellt die Kamera-App des Handys scharf.
    *Keine ISBN, oder nichts gefunden?* Dann tragen Sie die Angaben von Hand ein. Nötig ist
    nur der **Titel**.
 3. **Genre antippen**, den Rest kurz durchsehen und berichtigen.
